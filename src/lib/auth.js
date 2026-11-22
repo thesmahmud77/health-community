@@ -4,7 +4,7 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 
 
 const client = new MongoClient(process.env.Auth_DB);
-const db = client.db("Health-Community-NUB-Project");
+const db = client.db("user-db");
 
 export const auth = betterAuth({
   emailAndPassword: {

@@ -2,6 +2,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import baseurl from "@/lib/axios";
 
 function VerifyOtpForm() {
   const router = useRouter();
@@ -11,9 +12,6 @@ function VerifyOtpForm() {
   const name = searchParams.get("name");
   const email = searchParams.get("email");
   const password = sessionStorage.getItem("pendingPassword");
-
-  // console.log("Session Storage Pass: ", password);
-  // console.log("Name & Email:", name, email);
 
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
@@ -27,12 +25,12 @@ function VerifyOtpForm() {
       setError("৬ ডিজিটের OTP দিন");
       return;
     }
+    // console.log("Session Storage Pass: ", password);
+    // console.log("Name & Email:", name, email);
 
     setLoading(true);
     try {
-      const res = await fetch(
-        `http://localhost:5000/api/get-otp?email=${email}`,
-      );
+      const res = await baseurl.get("/get-otp?email=${email}");
       const result = await res.json();
       console.log(result);
 

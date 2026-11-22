@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import axios from "axios";
+import baseurl from "@/lib/axios";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -85,13 +87,9 @@ export default function RegisterPage() {
         name: data.name,
         email: data.email,
       });
+      // console.log("base url is: ", baseurl);
+      const response = await baseurl.post("/otp-send?${query}");
 
-      const response = await fetch(
-        `http://localhost:5000/api/otp-send?${query}`,
-        {
-          method: "POST",
-        },
-      );
       const result = await response.json();
 
       if (!response.ok) {
