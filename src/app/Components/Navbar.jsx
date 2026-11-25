@@ -7,7 +7,7 @@ import { authClient } from "@/lib/auth-client";
 const navLinks = [
   { href: "/", label: "হোম" },
   { href: "/community", label: "কম্যুনিটি" },
-  { href: "/share-experience", label: "অভিজ্ঞতা শেয়ার" },
+  { href: "/create-post", label: "অভিজ্ঞতা শেয়ার" },
 ];
 
 export default function Navbar() {

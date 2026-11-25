@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import baseurl from "@/lib/axios";
@@ -8,57 +8,72 @@ function VerifyOtpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // URL থেকে name ও email
   const name = searchParams.get("name");
   const email = searchParams.get("email");
-  const password = sessionStorage.getItem("pendingPassword");
 
+  const [password, setPassword] = useState("");
+  const [image, setImage] = useState("");
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    setPassword(sessionStorage.getItem("pendingPassword") || "");
+    setImage(sessionStorage.getItem("pendingImage") || "");
+  }, []);
 
   const handleVerify = async (e) => {
     e.preventDefault();
     setError("");
 
+    if (!email) {
+      setError("ইমেইল পাওয়া যায়নি। আবার রেজিস্ট্রেশন করুন।");
+      return;
+    }
+
     if (otp.length !== 6) {
       setError("৬ ডিজিটের OTP দিন");
       return;
     }
-    // console.log("Session Storage Pass: ", password);
-    // console.log("Name & Email:", name, email);
+
+    if (!password) {
+      setError("পাসওয়ার্ড পাওয়া যায়নি। আবার রেজিস্ট্রেশন করুন।");
+      return;
+    }
 
     setLoading(true);
     try {
-      const res = await baseurl.get("/get-otp?email=${email}");
-      const result = await res.json();
-      console.log(result);
+      const res = await baseurl.get(
+        `/get-otp?email=${encodeURIComponent(email)}`,
+      );
+      const result = res.data;
 
-      if (!res.ok) {
-        throw new Error(result.message || "OTP পাওয়া যায়নি বা মেয়াদ শেষ");
+      if (!result?.success || !result?.serverOtp) {
+        throw new Error(result?.message || "OTP পাওয়া যায়নি বা মেয়াদ শেষ");
       }
 
-      // ২. ক্লায়েন্ট সাইডে (ব্রাউজারে) ওটিপি ম্যাচ করা (ডিসিশন নেওয়া)
-      if (result.serverOtp !== otp) {
+      if (String(result.serverOtp) !== String(otp)) {
         throw new Error("ভুল ওটিপি দিয়েছেন! আবার চেষ্টা করুন।");
       }
 
-      // ৩. ওটিপি মিলে গেলে Better Auth দিয়ে সাইন-আপ করা
       const { error: signUpError } = await authClient.signUp.email({
         name: name || "User",
         email,
         password,
+        ...(image ? { image } : {}),
       });
 
       if (signUpError) {
         throw new Error(signUpError.message || "অ্যাকাউন্ট তৈরি করা যায়নি");
       }
 
-      // ৪. ক্লিয়ার করে হোম পেজে পাঠানো
       sessionStorage.removeItem("pendingPassword");
+      sessionStorage.removeItem("pendingImage");
       router.replace("/");
     } catch (err) {
-      setError(err.message || "কিছু একটা সমস্যা হয়েছে");
+      setError(
+        err.response?.data?.message || err.message || "কিছু একটা সমস্যা হয়েছে",
+      );
     } finally {
       setLoading(false);
     }

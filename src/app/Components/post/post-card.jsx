@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 
 // সংখ্যা বাংলায় দেখানোর ছোট ফাংশন (যেমন 12 → ১২)
@@ -26,6 +27,7 @@ const Avatar = ({ name = "", size = "h-11 w-11" }) => (
 // একটি পোস্ট দেখানোর কার্ড। ডাটা আসে MongoDB থেকে।
 const PostCard = ({ post }) => {
   const {
+    _id,
     authorName,
     category,
     status,
@@ -36,6 +38,7 @@ const PostCard = ({ post }) => {
     reactions = [],
     commentsCount = [], // এটা আসলে মন্তব্যের তালিকা
   } = post;
+  const router = useRouter();
 
   const [showComments, setShowComments] = useState(false);
   const [liked, setLiked] = useState(false);
@@ -111,7 +114,10 @@ const PostCard = ({ post }) => {
         >
           {showComments ? "কমেন্ট বন্ধ করুন" : "কমেন্ট দেখুন"}
         </button>
-        <button className="hover:text-white cursor-pointer rounded-xl border border-emerald-600 py-2.5 text-sm font-semibold text-slate-700 transition  hover:bg-emerald-700 ">
+        <button
+          onClick={() => router.push(`/post/${_id}`)}
+          className="hover:text-white cursor-pointer rounded-xl border border-emerald-600 py-2.5 text-sm font-semibold text-slate-700 transition  hover:bg-emerald-700 "
+        >
           See More
         </button>
       </div>

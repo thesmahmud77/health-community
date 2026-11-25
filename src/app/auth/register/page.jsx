@@ -1,9 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import axios from "axios";
 import baseurl from "@/lib/axios";
 
 export default function RegisterPage() {
@@ -28,9 +27,18 @@ export default function RegisterPage() {
   const passwordValue = watch("password", "");
   const emailValue = watch("email", "");
 
+  // পুরনো প্রিভিউ URL মেমরি থেকে পরিষ্কার করা
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
   // ফাইল সিলেক্ট করলে প্রিভিউ URL তৈরি
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (file) {
       setSelectedFile(file);
       setPreviewUrl(URL.createObjectURL(file));
@@ -86,15 +94,14 @@ export default function RegisterPage() {
       const query = new URLSearchParams({
         name: data.name,
         email: data.email,
-      });
-      // console.log("base url is: ", baseurl);
-      const response = await baseurl.post("/otp-send?${query}");
+      }).toString();
 
-      const result = await response.json();
+      const response = await baseurl.post(`/otp-send?${query}`);
+      const result = response.data;
 
-      if (!response.ok) {
+      if (!result?.success) {
         throw new Error(
-          result.message || "OTP পাঠানো যায়নি, আবার চেষ্টা করুন",
+          result?.message || "OTP পাঠানো যায়নি, আবার চেষ্টা করুন",
         );
       }
 
@@ -108,7 +115,9 @@ export default function RegisterPage() {
 
       router.push(`/auth/verifyotp?${query}`);
     } catch (err) {
-      setError(err.message || "কিছু একটা সমস্যা হয়েছে");
+      setError(
+        err.response?.data?.message || err.message || "কিছু একটা সমস্যা হয়েছে",
+      );
     } finally {
       setLoading(false);
     }
