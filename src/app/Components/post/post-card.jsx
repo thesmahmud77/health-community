@@ -105,7 +105,7 @@ const PostCard = ({ post }) => {
               : "border border-emerald-600 text-emerald-700 hover:bg-emerald-50 cursor-pointer "
           }`}
         >
-          {liked ? "DisLike" : "Like"}
+          {liked ? "" : "আমার ও একই অভিজ্ঞতা"}
         </button>
 
         <button
