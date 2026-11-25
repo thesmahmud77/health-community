@@ -1,16 +1,18 @@
 import postapi from "./api/all-apis/post-api";
-import PostCard from "./Components/post/post-card";
+import CategoryFilterFeed from "./Components/post/CategoryFilterFeed";
 
-const homepage = async () => {
+const homepage = async ({ searchParams }) => {
   const postdata = await postapi();
-  console.log(postdata);
+  const posts = Array.isArray(postdata) ? postdata : [];
+  const params = await searchParams;
+  const initialCategory = params?.category || "সব";
+
   return (
-    <div>
-      <h2>Health Communy</h2>
-      {Array.isArray(postdata) &&
-        postdata.map((post, index) => (
-          <PostCard post={post} key={post?._id || index} />
-        ))}
+    <div className="mx-auto max-w-2xl px-4 py-8">
+      <h2 className="mb-4 text-2xl font-bold text-slate-900">
+        Health Community
+      </h2>
+      <CategoryFilterFeed posts={posts} initialCategory={initialCategory} />
     </div>
   );
 };

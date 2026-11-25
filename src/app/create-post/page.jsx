@@ -7,6 +7,25 @@ import Swal from "sweetalert2";
 import baseurl from "@/lib/axios";
 import { authClient } from "@/lib/auth-client";
 
+// বাড়তি স্বাস্থ্য-তথ্যগুলো সুন্দরভাবে body-এর সাথে গুছিয়ে নেওয়া
+const buildPostBody = (data) => {
+  const extras = [];
+  if (data.homeRemedies?.trim()) {
+    extras.push(`🌿 ঘরোয়া উপায় / প্রাকৃতিক খাবার: ${data.homeRemedies.trim()}`);
+  }
+  if (data.doctorInfo?.trim()) {
+    extras.push(`🩺 ডাক্তার / ক্লিনিকের তথ্য: ${data.doctorInfo.trim()}`);
+  }
+  if (data.testsAndTips?.trim()) {
+    extras.push(`🧪 করানো টেস্ট ও টিপস: ${data.testsAndTips.trim()}`);
+  }
+
+  const mainBody = data.body.trim();
+  if (extras.length === 0) return mainBody;
+
+  return `${mainBody}\n\n---\n${extras.join("\n")}`;
+};
+
 export default function CreatePostForm() {
   const { data: session, isPending } = authClient.useSession();
   const [categories, setCategories] = useState([]);
@@ -27,13 +46,15 @@ export default function CreatePostForm() {
       visibility: "public",
       category: "",
       title: "",
+      homeRemedies: "",
+      doctorInfo: "",
+      testsAndTips: "",
       body: "",
     },
   });
 
   const selectedFile = watch("image")?.[0];
 
-  // সেশন লোড হলে Author ID এবং Author Name অটো-সেট করা
   useEffect(() => {
     if (session?.user) {
       setValue("authorId", session.user.id || "");
@@ -41,7 +62,6 @@ export default function CreatePostForm() {
     }
   }, [session, setValue]);
 
-  // ক্যাটাগরি লোড করা
   useEffect(() => {
     const getCategory = async () => {
       try {
@@ -93,7 +113,7 @@ export default function CreatePostForm() {
         postType: data.postType,
         category: data.category,
         title: data.title,
-        body: data.body,
+        body: buildPostBody(data),
         image: imageUrl,
       };
 
@@ -114,6 +134,9 @@ export default function CreatePostForm() {
         visibility: "public",
         category: "",
         title: "",
+        homeRemedies: "",
+        doctorInfo: "",
+        testsAndTips: "",
         body: "",
         image: null,
       });
@@ -241,7 +264,7 @@ export default function CreatePostForm() {
               </label>
               <input
                 {...register("title", { required: "শিরোনাম লেখা আবশ্যক" })}
-                placeholder="পোস্টের একটি স্পষ্ট শিরোনাম লিখুন"
+                placeholder="যেমন: কীভাবে সুগার নিয়ন্ত্রণে এলো"
                 className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20"
               />
               {errors.title && (
@@ -265,10 +288,52 @@ export default function CreatePostForm() {
             </div>
           </div>
 
+          {/* Extra Health Fields (Optional) */}
+          <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4 space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+              অতিরিক্ত স্বাস্থ্য তথ্য (ঐচ্ছিক)
+            </p>
+
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 mb-1.5">
+                ঘরোয়া উপায় / প্রাকৃতিক খাবার
+              </label>
+              <input
+                {...register("homeRemedies")}
+                placeholder="যেমন: মেথি, হাঁটা, লেবু-পানি"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-zinc-700 mb-1.5">
+                  ডাক্তার / ক্লিনিকের তথ্য
+                </label>
+                <input
+                  {...register("doctorInfo")}
+                  placeholder="নাম, বিশেষত্ব, হাসপাতাল"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-zinc-700 mb-1.5">
+                  করানো টেস্ট ও টিপস
+                </label>
+                <input
+                  {...register("testsAndTips")}
+                  placeholder="যেমন: HbA1c, ফাস্টিং লাগে"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20"
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Body */}
           <div>
             <label className="block text-sm font-medium text-zinc-700 mb-1.5">
-              বিস্তারিত বিবরণ (Body) *
+              অভিজ্ঞতার বিবরণ / বিস্তারিত (Body) *
             </label>
             <textarea
               {...register("body", { required: "বিস্তারিত বিবরণ আবশ্যক" })}
@@ -311,6 +376,9 @@ export default function CreatePostForm() {
                   visibility: "public",
                   category: "",
                   title: "",
+                  homeRemedies: "",
+                  doctorInfo: "",
+                  testsAndTips: "",
                   body: "",
                   image: null,
                 })

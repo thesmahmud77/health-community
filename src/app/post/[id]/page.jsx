@@ -29,6 +29,7 @@ const Avatar = ({ name = "", size = "h-11 w-11" }) => (
 
 const SinglePost = () => {
   const { id } = useParams();
+  console.log(id);
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
   const [liked, setLiked] = useState(false);
