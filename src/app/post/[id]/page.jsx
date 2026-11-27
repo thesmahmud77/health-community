@@ -88,7 +88,7 @@ const SinglePost = () => {
     <div className="mx-auto w-full max-w-2xl px-4 py-8">
       {/* পেছনে ফেরার লিংক */}
       <Link
-        href="/community"
+        href="/"
         className="mb-4 inline-block text-sm font-semibold text-emerald-700 hover:underline"
       >
         ← কমিউনিটিতে ফিরে যান

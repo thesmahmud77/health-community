@@ -9,6 +9,7 @@ const navLinks = [
   { href: "/community", label: "কম্যুনিটি" },
   { href: "/create-post", label: "অভিজ্ঞতা শেয়ার" },
   { href: "/todo-in-pregnancy", label: "গর্ভাবস্থা-করনীয়" },
+  { href: "/test-guidelines", label: "টেস্ট গাইড" },
 ];
 
 export default function Navbar() {
