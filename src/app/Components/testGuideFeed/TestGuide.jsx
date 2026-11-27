@@ -12,22 +12,36 @@ const TYPE_FILTERS = [
 ];
 const TYPE_LABEL = { government: "সরকারি", private: "প্রাইভেট", lab: "ল্যাব" };
 
-// পুরনো ফরম্যাট ({ government: [], private: [] }) হলেও কাজ করবে
-const legacyProviders = (p) => [
-  ...(p?.government || []).map((x) => ({ ...x, type: "government" })),
-  ...(p?.private || []).map((x) => ({ ...x, type: "private" })),
-];
+const isProviderVerified = (p) => Boolean(p?.isVerified ?? p?.verified);
+
+// { government: [], private: [], lab: [] } অথবা array — সব ফরম্যাট সাপোর্ট করবে
+const normalizeProviders = (p) => {
+  if (!p) return [];
+  if (Array.isArray(p)) return p;
+  return [
+    ...(p.government || []).map((x) => ({
+      ...x,
+      type: x.type || "government",
+    })),
+    ...(p.private || []).map((x) => ({ ...x, type: x.type || "private" })),
+    ...(p.lab || []).map((x) => ({ ...x, type: x.type || "lab" })),
+  ];
+};
+
 const getVariants = (t) => {
   if (!t) return [];
-  if (t.variants?.length) return t.variants;
+  if (t.variants?.length) {
+    return t.variants.map((v) => ({
+      ...v,
+      providers: normalizeProviders(v.providers),
+    }));
+  }
   return [
     {
       id: t.id,
       label: t.nameBn || t.name,
       costSummary: t.costSummary,
-      providers: Array.isArray(t.providers)
-        ? t.providers
-        : legacyProviders(t.providers),
+      providers: normalizeProviders(t.providers),
     },
   ];
 };
@@ -141,9 +155,10 @@ const TestGuide = ({ tests = [], initialCategory = "all" }) => {
 
   // ৪) প্রতিষ্ঠান: ফিল্টার + দামের ক্রমে সাজানো
   const providers = useMemo(() => {
-    const list = (variant?.providers || [])
+    if (!variant?.providers?.length) return [];
+    const list = variant.providers
       .filter((p) => typeFilter === "all" || p.type === typeFilter)
-      .filter((p) => !verifiedOnly || p.verified);
+      .filter((p) => !verifiedOnly || isProviderVerified(p));
     return [...list].sort(
       (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
     );
@@ -283,8 +298,8 @@ const TestGuide = ({ tests = [], initialCategory = "all" }) => {
                 )}
 
                 <p className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 sm:text-sm">
-                  প্রকৃত খরচ হাসপাতালের শাখাভেদে বা সময়ভেদে ভিন্ন হতে পারে।
-                  যাওয়ার আগে ফোন করে নিশ্চিত হয়ে নিন।
+                  {cs?.note ||
+                    "প্রকৃত খরচ হাসপাতালের শাখাভেদে বা সময়ভেদে ভিন্ন হতে পারে। যাওয়ার আগে ফোন করে নিশ্চিত হয়ে নিন।"}
                 </p>
 
                 {cs && (
@@ -349,6 +364,7 @@ const TestGuide = ({ tests = [], initialCategory = "all" }) => {
                   ) : (
                     providers.map((p, i) => {
                       const cheapest = i === 0 && p.price != null;
+                      const verified = isProviderVerified(p);
                       return (
                         <article
                           key={`${p.name}-${i}`}
@@ -369,7 +385,7 @@ const TestGuide = ({ tests = [], initialCategory = "all" }) => {
                                     💡 সবচেয়ে কম
                                   </span>
                                 )}
-                                {p.verified ? (
+                                {verified ? (
                                   <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-700 ring-1 ring-emerald-200">
                                     ✓ ভেরিফাইড ও ট্রাস্টেড
                                   </span>
