@@ -6,7 +6,7 @@ import { authClient } from "@/lib/auth-client";
 
 const navLinks = [
   { href: "/", label: "হোম" },
-  { href: "/community", label: "কম্যুনিটি" },
+  { href: "/prescriptions", label: "আমার মেডিসিন" },
   { href: "/create-post", label: "অভিজ্ঞতা শেয়ার" },
   { href: "/todo-in-pregnancy", label: "গর্ভাবস্থা-করনীয়" },
   { href: "/test-guidelines", label: "টেস্ট গাইড" },
@@ -16,17 +16,18 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
 
-  // better-auth সেশন হুক: data = লগইন থাকলে ইউজার ডাটা, isPending = লোড হচ্ছে
+  // better-auth সেশন হুক
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
 
-  // "/" শুধু হোমপেজে অ্যাক্টিভ হবে, বাকিগুলো সাবরুটেও অ্যাক্টিভ থাকবে
+  // রোল অ্যাডমিন কি না তা যাচাই (isPending অবস্থায় false থাকবে, তাই জাম্প বা ফ্ল্যাশ করবে না)
+  const isAdmin = !isPending && user?.role?.toLowerCase() === "admin";
+
   const isActive = (href) =>
     href === "/"
       ? pathname === "/"
       : pathname === href || pathname.startsWith(href + "/");
 
-  // নেভ লিংক: অ্যাক্টিভ হলে সবুজ পিল, নইলে হোভারে হালকা সবুজ
   const linkClass = (href) =>
     `px-4 py-2 rounded-full text-sm font-medium transition ${
       isActive(href)
@@ -41,7 +42,6 @@ export default function Navbar() {
         : "text-emerald-600 border-emerald-600 hover:bg-emerald-50"
     }`;
 
-  // লগআউট ফাংশন (কনফার্মেশন সহ)
   const handleLogout = async () => {
     const result = await Swal.fire({
       icon: "warning",
@@ -55,7 +55,6 @@ export default function Navbar() {
       reverseButtons: true,
     });
 
-    // "না" চাপলে বা পপআপের বাইরে ক্লিক করলে কিছুই হবে না, ইউজার একই পেজে থাকবে
     if (!result.isConfirmed) return;
 
     await authClient.signOut({
@@ -85,12 +84,11 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-emerald-100 shadow-sm">
-      {/* ওপরের সবুজ গ্রেডিয়েন্ট লাইন */}
       <div className="h-1 bg-gradient-to-r from-emerald-600 via-emerald-400 to-blue-400"></div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
-          {/* লোগো (লগইন ও রেজিস্টার পেজের ব্যানারের মতো) */}
+          {/* লোগো */}
           <Link href="/" className="flex-shrink-0 flex items-center space-x-2">
             <span className="bg-emerald-700 text-white px-2.5 py-1.5 rounded-xl font-bold text-lg shadow-md shadow-emerald-700/30">
               MediCare
@@ -100,7 +98,7 @@ export default function Navbar() {
             </span>
           </Link>
 
-          {/* নেভ লিংক */}
+          {/* নেভ লিংক + শুধুমাত্র অ্যাডমিনের জন্য ড্যাশবোর্ড লিংক */}
           <div className="hidden md:flex items-center space-x-2 bg-gray-50 border border-gray-200 rounded-full p-1">
             {navLinks.map((link) => (
               <Link
@@ -112,16 +110,24 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
+
+            {isAdmin && (
+              <Link
+                href="/dashboard"
+                aria-current={isActive("/dashboard") ? "page" : undefined}
+                className={linkClass("/dashboard")}
+              >
+                ড্যাশবোর্ড
+              </Link>
+            )}
           </div>
 
           {/* ডানপাশ: লগইন/রেজিস্টার অথবা প্রোফাইল + লগআউট */}
           <div className="flex items-center space-x-3">
             {isPending ? (
-              // সেশন লোড হওয়ার সময় স্কেলিটন (বাটন জাম্প করা এড়াতে)
               <div className="w-24 h-9 rounded-lg bg-gray-100 animate-pulse"></div>
             ) : user ? (
               <>
-                {/* প্রোফাইল ছবি (ছবি না থাকলে নামের প্রথম অক্ষর) */}
                 <Link
                   href="/profile"
                   title={user.name}

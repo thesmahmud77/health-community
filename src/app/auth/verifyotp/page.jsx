@@ -59,6 +59,7 @@ function VerifyOtpForm() {
       const { error: signUpError } = await authClient.signUp.email({
         name: name || "User",
         email,
+        role: "user",
         password,
         ...(image ? { image } : {}),
       });
