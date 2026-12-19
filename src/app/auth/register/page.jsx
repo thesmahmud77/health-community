@@ -91,29 +91,22 @@ export default function RegisterPage() {
         imageUrl = await uploadImageToImgBB(selectedFile);
       }
 
-      const query = new URLSearchParams({
+      // সার্ভার ইউজার তৈরি করে ও OTP পাঠায়
+      const response = await baseurl.post("/auth/register", {
         name: data.name,
         email: data.email,
-      }).toString();
+        password: data.password,
+        avatar: imageUrl,
+      });
 
-      const response = await baseurl.post(`/otp-send?${query}`);
-      const result = response.data;
+      if (response.status === 201 || response.status === 200) {
+        const query = new URLSearchParams({
+          name: data.name,
+          email: data.email,
+        }).toString();
 
-      if (!result?.success) {
-        throw new Error(
-          result?.message || "OTP পাঠানো যায়নি, আবার চেষ্টা করুন",
-        );
+        router.push(`/auth/verifyotp?${query}`);
       }
-
-      // password ও ছবির URL রাখা হচ্ছে (name, email URL এ যাবে)
-      sessionStorage.setItem("pendingPassword", data.password);
-      if (imageUrl) {
-        sessionStorage.setItem("pendingImage", imageUrl);
-      } else {
-        sessionStorage.removeItem("pendingImage");
-      }
-
-      router.push(`/auth/verifyotp?${query}`);
     } catch (err) {
       setError(
         err.response?.data?.message || err.message || "কিছু একটা সমস্যা হয়েছে",

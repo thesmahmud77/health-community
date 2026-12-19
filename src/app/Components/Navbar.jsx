@@ -1,14 +1,15 @@
 "use client";
+import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Swal from "sweetalert2";
-import { authClient } from "@/lib/auth-client";
 
+// private: true মানে শুধু লগইন করা ইউজার দেখতে পাবে
 const navLinks = [
   { href: "/", label: "হোম" },
-  { href: "/prescriptions", label: "আমার মেডিসিন" },
-  { href: "/create-post", label: "অভিজ্ঞতা শেয়ার" },
-  { href: "/todo-in-pregnancy", label: "গর্ভাবস্থা-করনীয়" },
+  { href: "/prescriptions", label: "আমার মেডিসিন", private: true },
+  { href: "/create-post", label: "অভিজ্ঞতা শেয়ার", private: true },
+  { href: "/todo-in-pregnancy", label: "গর্ভাবস্থা-করনীয়" },
   { href: "/test-guidelines", label: "টেস্ট গাইড" },
 ];
 
@@ -16,12 +17,14 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
 
-  // better-auth সেশন হুক
-  const { data: session, isPending } = authClient.useSession();
-  const user = session?.user;
+  // কাস্টম অথ কনটেক্সট
+  const { user, loading: isPending, logout } = useAuth();
 
-  // রোল অ্যাডমিন কি না তা যাচাই (isPending অবস্থায় false থাকবে, তাই জাম্প বা ফ্ল্যাশ করবে না)
+  // রোল অ্যাডমিন কি না তা যাচাই (isPending অবস্থায় false থাকবে, তাই জাম্প বা ফ্ল্যাশ করবে না)
   const isAdmin = !isPending && user?.role?.toLowerCase() === "admin";
+
+  // প্রাইভেট লিংক শুধু লগইন করা ইউজারের জন্য
+  const visibleLinks = navLinks.filter((link) => !link.private || user);
 
   const isActive = (href) =>
     href === "/"
@@ -57,29 +60,28 @@ export default function Navbar() {
 
     if (!result.isConfirmed) return;
 
-    await authClient.signOut({
-      fetchOptions: {
-        onSuccess: () => {
-          Swal.fire({
-            icon: "success",
-            title: "লগআউট সফল!",
-            text: "আপনি সফলভাবে লগআউট করেছেন।",
-            timer: 1500,
-            showConfirmButton: false,
-          });
-          router.push("/auth/login");
-          router.refresh();
-        },
-        onError: (ctx) => {
-          Swal.fire({
-            icon: "error",
-            title: "লগআউট ব্যর্থ হয়েছে",
-            text: ctx.error.message || "কোথাও কোনো সমস্যা হয়েছে।",
-            confirmButtonColor: "#dc2626",
-          });
-        },
-      },
-    });
+    try {
+      await logout();
+      await Swal.fire({
+        icon: "success",
+        title: "লগআউট সফল!",
+        text: "আপনি সফলভাবে লগআউট করেছেন।",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+      router.replace("/auth/login");
+      router.refresh();
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "লগআউট ব্যর্থ হয়েছে",
+        text:
+          err?.response?.data?.message ||
+          err?.message ||
+          "কোথাও কোনো সমস্যা হয়েছে।",
+        confirmButtonColor: "#dc2626",
+      });
+    }
   };
 
   return (
@@ -100,7 +102,7 @@ export default function Navbar() {
 
           {/* নেভ লিংক + শুধুমাত্র অ্যাডমিনের জন্য ড্যাশবোর্ড লিংক */}
           <div className="hidden md:flex items-center space-x-2 bg-gray-50 border border-gray-200 rounded-full p-1">
-            {navLinks.map((link) => (
+            {visibleLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -133,9 +135,9 @@ export default function Navbar() {
                   title={user.name}
                   className="flex-shrink-0"
                 >
-                  {user.image ? (
+                  {user.avatar ? (
                     <img
-                      src={user.image}
+                      src={user.avatar}
                       alt={user.name || "Profile"}
                       className="w-10 h-10 rounded-full object-cover border-2 border-emerald-600 hover:ring-4 hover:ring-emerald-100 transition"
                     />
@@ -149,7 +151,7 @@ export default function Navbar() {
                 <button
                   onClick={handleLogout}
                   type="button"
-                  className="px-4 py-2 rounded-lg text-sm font-medium border border-red-500 text-red-500 hover:bg-red-500 hover:text-white transition"
+                  className="px-4 py-2 rounded-lg text-sm font-medium border border-red-500 text-red-500 hover:bg-red-500 hover:text-white transition cursor-pointer"
                 >
                   লগআউট
                 </button>

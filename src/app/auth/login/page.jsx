@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Swal from "sweetalert2";
-import { authClient } from "@/lib/auth-client";
+import baseurl from "@/lib/axios";
 
 export default function LoginPage() {
   const {
@@ -35,40 +35,53 @@ export default function LoginPage() {
 
   const onSubmit = async (data) => {
     setLoading(true);
-    await authClient.signIn.email(
-      {
-        email: data.email,
+    try {
+      const normalizedEmail = data.email.trim().toLowerCase();
+
+      // সার্ভার ক্রেডেনশিয়াল যাচাই করে OTP পাঠায় (কুকি সেট করে না)
+      const res = await baseurl.post("/auth/login", {
+        email: normalizedEmail,
         password: data.password,
-      },
-      {
-        onSuccess: (ctx) => {
-          setLoading(false);
-          Swal.fire({
-            icon: "success",
-            title: "সফল!",
-            text: "লগইন সফল হয়েছে!",
-            timer: 1500,
-            showConfirmButton: false,
-          });
-          router.push("/profile");
-        },
-        onError: (ctx) => {
-          setLoading(false);
-          Swal.fire({
-            icon: "error",
-            title: "লগইন ব্যর্থ হয়েছে",
-            text: ctx.error.message || "ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।",
-            confirmButtonColor: "#dc2626",
-          });
-        },
-      },
-    );
+      });
+
+      if (res.status === 200 || res.status === 201) {
+        const query = new URLSearchParams({
+          email: res.data?.email || normalizedEmail,
+          purpose: "login",
+        }).toString();
+
+        router.push(`/auth/verifyotp?${query}`);
+      }
+    } catch (err) {
+      const errData = err.response?.data;
+
+      // ইমেইল ভেরিফাই করা নেই: সার্ভার নতুন OTP পাঠিয়েছে, OTP পেজে যাও
+      if (err.response?.status === 403 && errData?.needVerification) {
+        const query = new URLSearchParams({
+          email: (errData.email || data.email).trim().toLowerCase(),
+          purpose: "register",
+        }).toString();
+        router.push(`/auth/verifyotp?${query}`);
+        return;
+      }
+
+      Swal.fire({
+        icon: "error",
+        title: "লগইন ব্যর্থ হয়েছে",
+        text: errData?.message || "ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।",
+        confirmButtonColor: "#dc2626",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleGoogleLogin = async () => {
-    await authClient.signIn.social({
-      provider: "google",
-      callbackURL: "/dashboard",
+  // কাস্টম ব্যাকএন্ডে এখনো Google OAuth নেই
+  const handleGoogleLogin = () => {
+    Swal.fire({
+      icon: "info",
+      title: "শীঘ্রই আসছে",
+      text: "গুগল লগইন এখনো চালু হয়নি।",
     });
   };
 
@@ -80,7 +93,7 @@ export default function LoginPage() {
           <div className="bg-white px-6 py-4 rounded-lg shadow-xl flex items-center space-x-3">
             <div className="w-6 h-6 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
             <span className="text-gray-800 font-medium">
-              লগইন হচ্ছে, অপেক্ষা করুন...
+              OTP পাঠানো হচ্ছে, অপেক্ষা করুন...
             </span>
           </div>
         </div>
@@ -308,9 +321,10 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              className="w-full bg-emerald-600 text-white p-2.5 rounded-lg hover:bg-emerald-700 transition font-medium text-sm shadow-md shadow-emerald-600/20"
+              disabled={loading}
+              className="w-full cursor-pointer bg-emerald-600 text-white p-2.5 rounded-lg hover:bg-emerald-700 transition font-medium text-sm shadow-md shadow-emerald-600/20 disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              লগইন
+              {loading ? "OTP পাঠানো হচ্ছে..." : "পরবর্তী ধাপ (OTP ভেরিফিকেশন)"}
             </button>
           </form>
 
@@ -323,7 +337,7 @@ export default function LoginPage() {
           <button
             onClick={handleGoogleLogin}
             type="button"
-            className="w-full flex items-center justify-center gap-2 bg-white border border-gray-300 text-gray-700 p-2.5 rounded-lg hover:bg-gray-50 transition text-sm shadow-sm"
+            className="w-full flex items-center justify-center gap-2 bg-white border border-gray-300 text-gray-700 p-2.5 rounded-lg hover:bg-gray-50 transition text-sm shadow-sm cursor-pointer"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path
@@ -332,18 +346,18 @@ export default function LoginPage() {
               />
               <path
                 fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.13 0-5.78-2.11-6.73-4.96H1.18v3.14C3.15 21.32 7.22 24 12 24z"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
               />
               <path
                 fill="#FBBC05"
-                d="M5.27 14.24c-.25-.72-.38-1.49-.38-2.24s.13-1.52.38-2.24V6.62H1.18C.43 8.13 0 9.83 0 12s.43 3.87 1.18 5.38l4.09-3.14z"
+                d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.58H1.29C.47 8.21 0 10.05 0 12s.47 3.79 1.29 5.42l3.99-3.14z"
               />
               <path
                 fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.22 0 3.15 2.68 1.18 6.62l4.09 3.14c.95-2.85 3.6-4.96 6.73-4.96z"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.58l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
               />
             </svg>
-            গুগল দিয়ে লগইন করুন
+            Google দিয়ে লগইন করুন
           </button>
 
           <p className="text-center text-xs text-gray-600 pt-1">

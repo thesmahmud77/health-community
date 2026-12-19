@@ -3,7 +3,7 @@ import TestGuide from "../Components/testGuideFeed/TestGuide";
 
 const testapi = async () => {
   try {
-    const res = await baseurl.get("/test");
+    const res = await baseurl.get("/api/test");
     return Array.isArray(res.data?.tests) ? res.data.tests : [];
   } catch (error) {
     console.error("Failed to fetch test data:", error);

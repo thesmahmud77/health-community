@@ -5,12 +5,14 @@ import { useForm } from "react-hook-form";
 import axios from "axios";
 import Swal from "sweetalert2";
 import baseurl from "@/lib/axios";
-import { authClient } from "@/lib/auth-client";
+import { useAuth } from "@/context/AuthContext";
 
 const buildPostBody = (data) => {
   const extras = [];
   if (data.homeRemedies?.trim()) {
-    extras.push(`🌿 ঘরোয়া উপায় / প্রাকৃতিক খাবার: ${data.homeRemedies.trim()}`);
+    extras.push(
+      `🌿 ঘরোয়া উপায় / প্রাকৃতিক খাবার: ${data.homeRemedies.trim()}`,
+    );
   }
   if (data.doctorInfo?.trim()) {
     extras.push(`🩺 ডাক্তার / ক্লিনিকের তথ্য: ${data.doctorInfo.trim()}`);
@@ -26,7 +28,7 @@ const buildPostBody = (data) => {
 };
 
 export default function CreatePostForm() {
-  const { data: session, isPending } = authClient.useSession();
+  const { user, loading: isPending } = useAuth();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -60,15 +62,15 @@ export default function CreatePostForm() {
   const selectedFile = watch("image")?.[0];
 
   useEffect(() => {
-    if (session?.user) {
-      setValue("authorId", session.user.id || "");
-      setValue("authorName", session.user.name || "");
+    if (user) {
+      setValue("authorId", user.id || "");
+      setValue("authorName", user.name || "");
     }
-  }, [session, setValue]);
+  }, [user, setValue]);
 
   const fetchCategories = async () => {
     try {
-      const response = await baseurl.get("/category");
+      const response = await baseurl.get("/api/category");
       const list = Array.isArray(response.data)
         ? response.data
         : response.data?.data || [];
@@ -91,13 +93,13 @@ export default function CreatePostForm() {
       await Swal.fire({
         icon: "warning",
         title: "ক্যাটাগরির নাম লিখুন",
-        text: "নতুন ক্যাটাগরি যুক্ত করতে নাম দেওয়া আবশ্যক।",
+        text: "নতুন ক্যাটাগরি যুক্ত করতে নাম দেওয়া আবশ্যক।",
         confirmButtonColor: "#059669",
       });
       return;
     }
 
-    // বিদ্যমান ক্যাটাগরির সাথে মিললে তা-ই সিলেক্ট করে দেওয়া
+    // বিদ্যমান ক্যাটাগরির সাথে মিললে তা-ই সিলেক্ট করে দেওয়া
     const existing = categories.find(
       (item) => item.category?.toLowerCase() === trimmed.toLowerCase(),
     );
@@ -110,7 +112,7 @@ export default function CreatePostForm() {
 
     setAddingCategory(true);
     try {
-      const res = await baseurl.post("/category", { category: trimmed });
+      const res = await baseurl.post("/api/category", { category: trimmed });
       const created =
         res.data?.data && typeof res.data.data === "object"
           ? res.data.data
@@ -154,7 +156,7 @@ export default function CreatePostForm() {
   };
 
   const onSubmit = async (data) => {
-    if (!session?.user) {
+    if (!user) {
       await Swal.fire({
         icon: "warning",
         title: "লগইন প্রয়োজন",
@@ -182,9 +184,9 @@ export default function CreatePostForm() {
 
       const postPayload = {
         PostId: `post_${Date.now()}`,
-        authorId: session.user.id,
-        authorEmail: session.user.email || "",
-        authorName: session.user.name || "",
+        authorId: user.id,
+        authorEmail: user.email || "",
+        authorName: user.name || "",
         visibility: data.visibility || "public",
         postType: data.postType,
         category: data.category,
@@ -193,7 +195,7 @@ export default function CreatePostForm() {
         image: imageUrl,
       };
 
-      const res = await baseurl.post("/create-post", postPayload);
+      const res = await baseurl.post("/api/create-post", postPayload);
       const createdStatus = res.data?.data?.status || "pending";
 
       await Swal.fire({
@@ -204,8 +206,8 @@ export default function CreatePostForm() {
       });
 
       reset({
-        authorId: session.user.id || "",
-        authorName: session.user.name || "",
+        authorId: user.id || "",
+        authorName: user.name || "",
         postType: "experience",
         visibility: "public",
         category: "",
@@ -250,7 +252,7 @@ export default function CreatePostForm() {
             </p>
           </div>
           <span className="hidden sm:inline-block text-xs bg-white/15 px-2.5 py-1 rounded-full shrink-0">
-            {isPending ? "..." : session?.user?.name || "Guest"}
+            {isPending ? "..." : user?.name || "Guest"}
           </span>
         </div>
 
@@ -349,7 +351,7 @@ export default function CreatePostForm() {
               </label>
               <input
                 {...register("title", { required: "শিরোনাম লেখা আবশ্যক" })}
-                placeholder="যেমন: কীভাবে সুগার নিয়ন্ত্রণে এলো"
+                placeholder="যেমন: কীভাবে সুগার নিয়ন্ত্রণে এলো"
                 className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20"
               />
               {errors.title && (
@@ -381,7 +383,7 @@ export default function CreatePostForm() {
 
             <div>
               <label className="block text-xs font-medium text-zinc-700 mb-1">
-                ঘরোয়া উপায় / প্রাকৃতিক খাবার
+                ঘরোয়া উপায় / প্রাকৃতিক খাবার
               </label>
               <input
                 {...register("homeRemedies")}
@@ -455,8 +457,8 @@ export default function CreatePostForm() {
               type="button"
               onClick={() => {
                 reset({
-                  authorId: session?.user?.id || "",
-                  authorName: session?.user?.name || "",
+                  authorId: user?.id || "",
+                  authorName: user?.name || "",
                   postType: "experience",
                   visibility: "public",
                   category: "",

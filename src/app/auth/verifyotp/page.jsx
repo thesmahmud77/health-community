@@ -1,26 +1,20 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
+import { useAuth } from "@/context/AuthContext";
+
 import baseurl from "@/lib/axios";
 
 function VerifyOtpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { setUser } = useAuth();
 
-  const name = searchParams.get("name");
   const email = searchParams.get("email");
 
-  const [password, setPassword] = useState("");
-  const [image, setImage] = useState("");
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    setPassword(sessionStorage.getItem("pendingPassword") || "");
-    setImage(sessionStorage.getItem("pendingImage") || "");
-  }, []);
 
   const handleVerify = async (e) => {
     e.preventDefault();
@@ -36,40 +30,19 @@ function VerifyOtpForm() {
       return;
     }
 
-    if (!password) {
-      setError("পাসওয়ার্ড পাওয়া যায়নি। আবার রেজিস্ট্রেশন করুন।");
-      return;
-    }
-
     setLoading(true);
     try {
-      const res = await baseurl.get(
-        `/get-otp?email=${encodeURIComponent(email)}`,
-      );
-      const result = res.data;
-
-      if (!result?.success || !result?.serverOtp) {
-        throw new Error(result?.message || "OTP পাওয়া যায়নি বা মেয়াদ শেষ");
-      }
-
-      if (String(result.serverOtp) !== String(otp)) {
-        throw new Error("ভুল ওটিপি দিয়েছেন! আবার চেষ্টা করুন।");
-      }
-
-      const { error: signUpError } = await authClient.signUp.email({
-        name: name || "User",
+      // সার্ভার OTP মিলিয়ে ইউজার ভেরিফাই করে ও কুকি সেট করে দেয়
+      const res = await baseurl.post("/auth/otp-verify", {
         email,
-        role: "user",
-        password,
-        ...(image ? { image } : {}),
+        inputOtp: otp,
       });
 
-      if (signUpError) {
-        throw new Error(signUpError.message || "অ্যাকাউন্ট তৈরি করা যায়নি");
+      if (!res.data?.success) {
+        throw new Error(res.data?.message || "ভেরিফাই করা যায়নি");
       }
 
-      sessionStorage.removeItem("pendingPassword");
-      sessionStorage.removeItem("pendingImage");
+      setUser(res.data.user);
       router.replace("/");
     } catch (err) {
       setError(

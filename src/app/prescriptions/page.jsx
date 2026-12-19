@@ -13,7 +13,7 @@ const PrescriptionPage = ({ currentUser }) => {
     const loadMedicines = async () => {
       try {
         setLoading(true);
-        const res = await baseurl.get("/prescription");
+        const res = await baseurl.get("/api/prescription");
         const medicineData = Array.isArray(res?.data?.data)
           ? res.data.data
           : [];

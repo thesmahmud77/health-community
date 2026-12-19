@@ -4,8 +4,8 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Swal from "sweetalert2";
 
-import { authClient } from "@/lib/auth-client";
-import adminUrl from "@/lib/adminUrl";
+import { useAuth } from "@/context/AuthContext";
+import baseurl from "@/lib/axios";
 
 const statusBadgeStyle = {
   approved: "bg-green-50 text-green-700 border-green-200",
@@ -15,9 +15,8 @@ const statusBadgeStyle = {
 
 export default function AllPostsPage() {
   const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
+  const { user, loading: isPending } = useAuth();
 
-  const user = session?.user;
   const isAdmin = user?.role?.toLowerCase() === "admin";
 
   const [posts, setPosts] = useState([]);
@@ -45,8 +44,7 @@ export default function AllPostsPage() {
     setLoading(true);
     setErrorMsg("");
     try {
-      const res = await adminUrl.get("/all-post");
-      console.log("All Post", res);
+      const res = await baseurl.get("/admin/all-post");
       const list = Array.isArray(res.data?.posts)
         ? res.data.posts
         : Array.isArray(res.data)
@@ -98,7 +96,7 @@ export default function AllPostsPage() {
 
     setBusyId(targetId);
     try {
-      await adminUrl.delete(`/delete-post/${targetId}`);
+      await adminUrl.delete(`/admin/delete-post/${targetId}`);
       setPosts((prev) =>
         prev.filter((item) => (item._id || item.PostId) !== targetId),
       );

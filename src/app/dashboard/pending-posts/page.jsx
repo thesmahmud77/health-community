@@ -3,14 +3,13 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Swal from "sweetalert2";
-import adminUrl from "@/lib/adminUrl";
-import { authClient } from "@/lib/auth-client";
+import { useAuth } from "@/context/AuthContext";
+import baseurl from "@/lib/axios";
 
 export default function PendingPostsPage() {
   const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
+  const { user, loading: isPending } = useAuth();
 
-  const user = session?.user;
   const isAdmin = user?.role?.toLowerCase() === "admin";
 
   const [posts, setPosts] = useState([]);
@@ -33,7 +32,7 @@ export default function PendingPostsPage() {
     setLoading(true);
     setErrorMsg("");
     try {
-      const res = await adminUrl.get("/pending-post");
+      const res = await baseurl.get("/admin/pending-post");
       const list = Array.isArray(res.data?.pendingPostArray)
         ? res.data.pendingPostArray
         : Array.isArray(res.data)
@@ -85,7 +84,9 @@ export default function PendingPostsPage() {
 
     setBusyId(targetId);
     try {
-      await adminUrl.patch(`/post-status/${targetId}`, { status: nextStatus });
+      await baseurl.patch(`/admin/post-status/${targetId}`, {
+        status: nextStatus,
+      });
 
       setPosts((prev) =>
         nextStatus === "pending"
@@ -134,7 +135,7 @@ export default function PendingPostsPage() {
 
     setBusyId(targetId);
     try {
-      await adminUrl.delete(`/delete-post/${targetId}`);
+      await adminUrl.delete(`/api/admin/delete-post/${targetId}`);
 
       setPosts((prev) =>
         prev.filter((item) => (item._id || item.PostId) !== targetId),

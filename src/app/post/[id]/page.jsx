@@ -38,7 +38,7 @@ const SinglePost = () => {
   useEffect(() => {
     const getPost = async () => {
       try {
-        const res = await baseurl.get(`/post/${id}`);
+        const res = await baseurl.get(`/api/post/${id}`);
         const postData = res?.data?.post ?? res?.data;
         console.log(postData);
         setPost(postData);

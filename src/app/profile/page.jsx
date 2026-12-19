@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { authClient } from "@/lib/auth-client";
+import { useAuth } from "@/context/AuthContext";
 
 // তারিখ বাংলায় দেখানোর ফাংশন
 const formatDate = (date) =>
@@ -37,8 +37,7 @@ function InfoRow({ label, value, badge }) {
 }
 
 export default function ProfilePage() {
-  const { data: session, isPending } = authClient.useSession();
-  const user = session?.user;
+  const { user, loading: isPending } = useAuth();
 
   // লোডিং স্কেলিটন
   if (isPending) {
@@ -70,11 +69,11 @@ export default function ProfilePage() {
         </div>
 
         <div className="px-6 sm:px-10 pb-8">
-          {/* প্রোফাইল ছবি কভারের ওপর আসার জন্য relative এবং z-10 যুক্ত করা হয়েছে */}
+          {/* প্রোফাইল ছবি কভারের ওপর আসার জন্য relative এবং z-10 যুক্ত করা হয়েছে */}
           <div className="relative -mt-16 flex flex-col items-center text-center z-10">
-            {user.image ? (
+            {user.avatar ? (
               <img
-                src={user.image}
+                src={user.avatar}
                 alt={user.name || "Profile"}
                 className="w-32 h-32 rounded-full object-cover border-4 border-white shadow-xl bg-white"
               />
@@ -91,12 +90,12 @@ export default function ProfilePage() {
 
             <span
               className={`mt-2 text-xs font-semibold px-3 py-1 rounded-full border ${
-                user.emailVerified
+                user.isEmailVerified
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                   : "bg-amber-50 text-amber-700 border-amber-200"
               }`}
             >
-              {user.emailVerified
+              {user.isEmailVerified
                 ? "✔ ইমেইল ভেরিফাইড"
                 : "○ ইমেইল ভেরিফাই হয়নি"}
             </span>
@@ -111,8 +110,8 @@ export default function ProfilePage() {
             <InfoRow label="ইমেইল এড্রেস" value={user.email} />
             <InfoRow
               label="ইমেইল স্ট্যাটাস"
-              value={user.emailVerified ? "ভেরিফাইড" : "ভেরিফাই হয়নি"}
-              badge={user.emailVerified ? "success" : "error"}
+              value={user.isEmailVerified ? "ভেরিফাইড" : "ভেরিফাই হয়নি"}
+              badge={user.isEmailVerified ? "success" : "error"}
             />
             <InfoRow
               label="যোগদানের তারিখ"

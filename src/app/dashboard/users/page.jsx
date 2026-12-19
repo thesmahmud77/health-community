@@ -3,9 +3,8 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Swal from "sweetalert2";
-
-import adminUrl from "@/lib/adminUrl";
-import { authClient } from "@/lib/auth-client";
+import { useAuth } from "@/context/AuthContext";
+import baseurl from "@/lib/axios";
 
 // Role badge styles
 const roleBadgeStyle = {
@@ -17,11 +16,13 @@ const roleBadgeStyle = {
 
 export default function AllUserPage() {
   const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
 
-  const user = session?.user;
+  const { user, loading: isPending } = useAuth();
+
   const isAdmin = user?.role?.toLowerCase() === "admin";
+  const currentUserId = user?._id || user?.id;
 
+  // States
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -44,16 +45,12 @@ export default function AllUserPage() {
 
   // Fetch all users
   const fetchAllUsers = useCallback(async () => {
-    setLoading(true);
-
     try {
-      const res = await adminUrl.get("/all-user");
+      setLoading(true);
 
-      const list = Array.isArray(res.data?.users)
-        ? res.data.users
-        : Array.isArray(res.data)
-          ? res.data
-          : [];
+      const res = await baseurl.get("/admin/all-user");
+
+      const list = Array.isArray(res.data?.users) ? res.data.users : [];
 
       setUsers(list);
     } catch (error) {
@@ -72,6 +69,7 @@ export default function AllUserPage() {
     }
   }, []);
 
+  // Load users after authentication
   useEffect(() => {
     if (!isPending && user && isAdmin) {
       fetchAllUsers();
@@ -91,8 +89,12 @@ export default function AllUserPage() {
       if (!q) return true;
 
       return (
-        (item.name || "").toLowerCase().includes(q) ||
-        (item.email || "").toLowerCase().includes(q) ||
+        String(item.name || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(item.email || "")
+          .toLowerCase()
+          .includes(q) ||
         role.includes(q)
       );
     });
@@ -101,26 +103,33 @@ export default function AllUserPage() {
   // Remove user access
   const removeAccess = async (targetUser) => {
     const userId = targetUser._id || targetUser.id;
-    const currentUserId = user?.id;
 
     if (!userId) {
-      Swal.fire({
+      return Swal.fire({
         icon: "error",
         title: "User Not Found!",
         text: "User ID could not be found.",
       });
-      return;
     }
 
-    // Prevent removing own admin access
-    if (String(userId) === String(currentUserId)) {
-      Swal.fire({
+    // Prevent removing own access
+    if (currentUserId && String(userId) === String(currentUserId)) {
+      return Swal.fire({
         icon: "warning",
         title: "Access Denied!",
         text: "You cannot remove your own admin access.",
         confirmButtonColor: "#d97706",
       });
-      return;
+    }
+
+    // Prevent removing admin account
+    if (String(targetUser.role).toLowerCase() === "admin") {
+      return Swal.fire({
+        icon: "warning",
+        title: "Admin Protected!",
+        text: "Admin access cannot be removed.",
+        confirmButtonColor: "#d97706",
+      });
     }
 
     if (removingUserId !== null) return;
@@ -143,15 +152,17 @@ export default function AllUserPage() {
 
     if (!result.isConfirmed) return;
 
-    setRemovingUserId(userId);
+    setRemovingUserId(String(userId));
 
     try {
       // Backend API request
-      const res = await adminUrl.patch(`/remove-access/${userId}`, {
-        id: userId,
-      });
+      const res = await baseurl.patch(`/admin/remove-access/${userId}`);
 
-      // Update frontend state after successful API response
+      if (!res.data?.success) {
+        throw new Error(res.data?.message || "Unable to remove user access.");
+      }
+
+      // Update UI without reloading
       setUsers((prev) =>
         prev.map((item) =>
           String(item._id || item.id) === String(userId)
@@ -160,7 +171,6 @@ export default function AllUserPage() {
         ),
       );
 
-      // Success popup
       await Swal.fire({
         icon: "success",
         title: "Access Removed!",
@@ -171,12 +181,12 @@ export default function AllUserPage() {
     } catch (error) {
       console.error("Remove access error:", error);
 
-      // Error popup
       Swal.fire({
         icon: "error",
         title: "Failed!",
         text:
           error.response?.data?.message ||
+          error.message ||
           "Something went wrong. Please try again.",
         confirmButtonColor: "#dc2626",
       });
@@ -196,7 +206,7 @@ export default function AllUserPage() {
     return parsedDate.toLocaleDateString("bn-BD");
   };
 
-  // Loading / authorization
+  // Authentication loading
   if (isPending || !user || !isAdmin) {
     return (
       <div className="py-12 text-center text-sm text-gray-500">
@@ -283,9 +293,9 @@ export default function AllUserPage() {
             {/* Table Body */}
             <tbody className="divide-y divide-gray-100 bg-white">
               {filteredUsers.map((item, index) => {
-                const rowKey = item._id || item.id || item.email || index;
-
                 const userId = item._id || item.id;
+
+                const rowKey = userId || item.email || index;
 
                 const roleKey = String(item.role || "user").toLowerCase();
 
@@ -293,7 +303,16 @@ export default function AllUserPage() {
                   .charAt(0)
                   .toUpperCase();
 
-                const isSelf = String(userId) === String(user?.id);
+                const isSelf =
+                  currentUserId && String(userId) === String(currentUserId);
+
+                const isRemoving = removingUserId === String(userId);
+
+                const isDisabled =
+                  removingUserId !== null ||
+                  roleKey === "none" ||
+                  roleKey === "admin" ||
+                  isSelf;
 
                 return (
                   <tr
@@ -326,7 +345,9 @@ export default function AllUserPage() {
                           </p>
 
                           <p className="text-[11px] text-gray-400">
-                            {item.emailVerified ? "Verified" : "Unverified"}
+                            {item.isEmailVerified || item.emailVerified
+                              ? "Verified"
+                              : "Unverified"}
                           </p>
                         </div>
                       </div>
@@ -357,21 +378,19 @@ export default function AllUserPage() {
                     <td className="px-4 py-3 whitespace-nowrap">
                       <button
                         type="button"
-                        disabled={
-                          removingUserId !== null ||
-                          roleKey === "none" ||
-                          isSelf
-                        }
+                        disabled={isDisabled}
                         className="h-8 px-3 text-xs font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:bg-gray-300 disabled:cursor-not-allowed cursor-pointer transition"
                         onClick={() => removeAccess(item)}
                       >
-                        {removingUserId === userId
+                        {isRemoving
                           ? "Removing..."
                           : roleKey === "none"
                             ? "Removed"
                             : isSelf
                               ? "Your Account"
-                              : "Remove Access"}
+                              : roleKey === "admin"
+                                ? "Admin Protected"
+                                : "Remove Access"}
                       </button>
                     </td>
                   </tr>

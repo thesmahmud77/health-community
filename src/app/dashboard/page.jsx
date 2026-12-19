@@ -2,8 +2,8 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
-import adminUrl from "@/lib/adminUrl";
+import { useAuth } from "@/context/AuthContext";
+import baseurl from "@/lib/axios";
 
 const initialStats = {
   totalPost: 0,
@@ -63,13 +63,12 @@ const toPercent = (part, total) => {
 
 const Page = () => {
   const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
+  const { user, loading: isPending } = useAuth();
 
   const [stats, setStats] = useState(initialStats);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const user = session?.user;
   const isAdmin = user?.role?.toLowerCase() === "admin";
 
   // অ্যাক্সেস চেক
@@ -85,25 +84,26 @@ const Page = () => {
     }
   }, [isPending, user, isAdmin, router]);
 
-  // ডেটা ফেচ
   const fetchOverview = useCallback(async () => {
+    if (!user?._id) return;
+
     try {
       setLoading(true);
-      setError(null);
-      const res = await adminUrl.get("/overview");
+
+      const res = await baseurl.get(`/admin/overview/${user._id}`);
+
       const payload = res.data?.data || res.data || {};
+
       setStats({
         ...initialStats,
         ...payload,
       });
     } catch (err) {
       console.error(err);
-      setError("ডেটা লোড করা যায়নি, আবার চেষ্টা করুন।");
     } finally {
       setLoading(false);
     }
-  }, []);
-
+  }, [user?._id]);
   useEffect(() => {
     if (isPending || !user || !isAdmin) return;
     fetchOverview();
