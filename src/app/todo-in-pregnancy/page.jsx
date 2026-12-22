@@ -153,39 +153,6 @@ export default function PregnancyGuidePage() {
 
   return (
     <div className="min-h-screen bg-[#f3faf7] text-slate-800">
-      {/* Top Bar (Matching MediCare Bangladesh Emerald Theme) */}
-      <header className="sticky top-0 z-20 border-b border-emerald-100 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <span className="rounded-xl bg-emerald-600 px-3 py-1.5 text-sm font-bold text-white shadow-sm">
-              MediCare
-            </span>
-            <span className="text-sm font-bold text-slate-800">Bangladesh</span>
-          </div>
-
-          <nav className="flex flex-wrap items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50/60 p-1 text-xs sm:text-sm font-medium">
-            <Link
-              href="/"
-              className="rounded-full px-3.5 py-1.5 text-slate-700 transition hover:bg-white hover:text-emerald-700"
-            >
-              হোম
-            </Link>
-            <Link
-              href="/community"
-              className="rounded-full px-3.5 py-1.5 text-slate-700 transition hover:bg-white hover:text-emerald-700"
-            >
-              কমিউনিটি
-            </Link>
-            <Link
-              href="/create-post"
-              className="rounded-full bg-emerald-600 px-3.5 py-1.5 font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-            >
-              অভিজ্ঞতা শেয়ার
-            </Link>
-          </nav>
-        </div>
-      </header>
-
       <main className="mx-auto max-w-5xl px-4 py-8 space-y-6">
         {/* Hero Card with Illustration */}
         <section className="grid grid-cols-1 gap-5 rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm lg:grid-cols-12 lg:items-center">

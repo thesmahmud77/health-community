@@ -11,6 +11,7 @@ const navLinks = [
   { href: "/create-post", label: "অভিজ্ঞতা শেয়ার", private: true },
   { href: "/todo-in-pregnancy", label: "গর্ভাবস্থা-করনীয়" },
   { href: "/test-guidelines", label: "টেস্ট গাইড" },
+  { href: "/messages", label: "মেসেজ" },
 ];
 
 export default function Navbar() {
