@@ -1,11 +1,23 @@
-import postapi from "./api/all-apis/post-api";
+import baseurl from "@/lib/axios";
 import CategoryFilterFeed from "./Components/post/CategoryFilterFeed";
 
+export const dynamic = "force-dynamic";
+
 const homepage = async ({ searchParams }) => {
-  const postdata = await postapi();
-  const posts = Array.isArray(postdata) ? postdata : [];
-  const params = await searchParams;
-  const initialCategory = params?.category || "সব";
+  const resolvedParams = await searchParams;
+  const initialCategory = resolvedParams?.category || "all";
+
+  let posts = [];
+  try {
+    const res = await baseurl.get("/api/posts");
+    posts = Array.isArray(res.data?.posts)
+      ? res.data.posts
+      : Array.isArray(res.data)
+        ? res.data
+        : [];
+  } catch {
+    posts = [];
+  }
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">

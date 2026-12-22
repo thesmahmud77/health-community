@@ -1,9 +1,9 @@
 import baseurl from "@/lib/axios";
 import TestGuide from "../Components/testGuideFeed/TestGuide";
 
-const testapi = async () => {
+const testapi = () => {
   try {
-    const res = await baseurl.get("/api/test");
+    const res = baseurl.get("/api/test");
     return Array.isArray(res.data?.tests) ? res.data.tests : [];
   } catch (error) {
     console.error("Failed to fetch test data:", error);
