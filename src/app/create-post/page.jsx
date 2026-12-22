@@ -184,7 +184,7 @@ export default function CreatePostForm() {
 
       const postPayload = {
         PostId: `post_${Date.now()}`,
-        authorId: user.id,
+        authorId: user._id || user.id,
         authorEmail: user.email || "",
         authorName: user.name || "",
         visibility: data.visibility || "public",

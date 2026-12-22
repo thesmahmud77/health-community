@@ -80,6 +80,7 @@ export default function AllPostsPage() {
   // Delete বাটন
   const handleDelete = async (post) => {
     const targetId = post._id || post.PostId;
+    if (!targetId) return;
 
     const confirm = await Swal.fire({
       icon: "warning",
@@ -96,7 +97,7 @@ export default function AllPostsPage() {
 
     setBusyId(targetId);
     try {
-      await adminUrl.delete(`/admin/delete-post/${targetId}`);
+      await baseurl.delete(`/api/post/${targetId}`);
       setPosts((prev) =>
         prev.filter((item) => (item._id || item.PostId) !== targetId),
       );
@@ -107,10 +108,17 @@ export default function AllPostsPage() {
         showConfirmButton: false,
       });
     } catch (error) {
+      const status = error.response?.status;
+      const url = error.config?.url;
+      const serverMsg =
+        error.response?.data?.message ||
+        error.message ||
+        "পোস্ট ডিলিট করা যায়নি";
+
       await Swal.fire({
         icon: "error",
         title: "ডিলিট ব্যর্থ হয়েছে",
-        text: error.response?.data?.message || "পোস্ট ডিলিট করা যায়নি",
+        text: status ? `(${status}) ${serverMsg} — ${url}` : serverMsg,
         confirmButtonColor: "#dc2626",
       });
     } finally {
@@ -219,8 +227,6 @@ export default function AllPostsPage() {
                 <th className="px-4 py-3">#</th>
                 <th className="px-4 py-3">Post</th>
                 <th className="px-4 py-3">Author</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Visibility</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -276,24 +282,6 @@ export default function AllPostsPage() {
                       <p className="text-[11px] text-gray-400">
                         {post.PostId || "-"}
                       </p>
-                    </td>
-
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="inline-block px-2.5 py-0.5 text-xs font-medium rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/70">
-                        {post.category || "-"}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 text-xs font-medium rounded-full border ${
-                          post.visibility === "private"
-                            ? "bg-purple-50 text-purple-700 border-purple-200"
-                            : "bg-blue-50 text-blue-700 border-blue-200"
-                        }`}
-                      >
-                        {post.visibility || "public"}
-                      </span>
                     </td>
 
                     <td className="px-4 py-3 whitespace-nowrap">

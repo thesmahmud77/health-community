@@ -43,7 +43,7 @@ const AddMedicineModal = ({ isOpen, onClose, onAdded, currentUser }) => {
         specialDietDetails: hasDiet ? data.specialDietDetails : "",
       };
 
-      const res = await baseurl.post("/prescription", payload);
+      const res = await baseurl.post("/api/prescription", payload);
       reset();
       onAdded(res.data?.data);
       onClose();

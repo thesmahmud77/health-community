@@ -1,11 +1,14 @@
 "use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import MyPosts from "../Components/MyPosts";
 
 // তারিখ বাংলায় দেখানোর ফাংশন
 const formatDate = (date) =>
   date
-    ? new Date(date).toLocaleString("bn-BD", {
+    ? new Date(date).toLocaleDateString("bn-BD", {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -13,121 +16,222 @@ const formatDate = (date) =>
     : "তথ্য নেই";
 
 // একটি তথ্যের সারি
-function InfoRow({ label, value, badge }) {
+function InfoRow({ label, value, badge, onCopy, copied }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3 border-b border-gray-100 last:border-0">
-      <span className="text-xs font-medium text-gray-500">{label}</span>
-      {badge ? (
-        <span
-          className={`text-xs font-semibold px-2.5 py-1 rounded-full w-fit border ${
-            badge === "success"
-              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-              : "bg-red-50 text-red-600 border-red-200"
-          }`}
-        >
-          {value}
-        </span>
-      ) : (
-        <span className="text-sm text-gray-800 font-medium break-all sm:text-right">
-          {value}
-        </span>
-      )}
+    <div className="flex flex-col gap-1 border-b border-slate-100 py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between">
+      <span className="text-xs font-medium text-slate-500">{label}</span>
+
+      <div className="flex items-center gap-2 sm:justify-end">
+        {badge ? (
+          <span
+            className={`w-fit rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+              badge === "success"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-amber-200 bg-amber-50 text-amber-800"
+            }`}
+          >
+            {value}
+          </span>
+        ) : (
+          <span className="break-all text-sm font-medium text-slate-800 sm:text-right">
+            {value}
+          </span>
+        )}
+
+        {onCopy && (
+          <button
+            type="button"
+            onClick={onCopy}
+            className="cursor-pointer rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
+          >
+            {copied ? "Copied" : "Copy"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
 
 export default function ProfilePage() {
   const { user, loading: isPending } = useAuth();
+  const [showDetails, setShowDetails] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
 
   // লোডিং স্কেলিটন
   if (isPending) {
     return (
-      <div className="min-h-[calc(100vh-4.25rem)] bg-gradient-to-br from-blue-50 to-emerald-50 p-4 flex items-center justify-center">
-        <div className="bg-white shadow-2xl rounded-2xl w-full max-w-xl p-8 space-y-4 animate-pulse">
-          <div className="w-28 h-28 rounded-full bg-gray-200 mx-auto"></div>
-          <div className="h-6 w-40 bg-gray-200 rounded mx-auto"></div>
-          <div className="h-4 w-56 bg-gray-100 rounded mx-auto"></div>
-          <div className="h-32 bg-gray-100 rounded-lg"></div>
+      <div className="min-h-[calc(100vh-4.25rem)] bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 px-4 py-6">
+        <div className="mx-auto max-w-4xl space-y-4">
+          <div className="animate-pulse overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-2xs">
+            <div className="h-24 bg-emerald-100/70" />
+            <div className="space-y-3 p-6">
+              <div className="-mt-16 h-20 w-20 rounded-full border-4 border-white bg-slate-200" />
+              <div className="h-6 w-48 rounded bg-slate-200" />
+              <div className="h-4 w-64 rounded bg-slate-100" />
+            </div>
+          </div>
+          <div className="h-56 animate-pulse rounded-2xl border border-emerald-100 bg-white" />
         </div>
       </div>
     );
   }
 
-  if (!user) return null;
-
-  return (
-    <div className="min-h-[calc(100vh-4.25rem)] bg-gradient-to-br from-blue-50 to-emerald-50 p-4 py-10 text-black">
-      <div className="max-w-xl mx-auto bg-white shadow-2xl rounded-2xl overflow-hidden">
-        {/* ওপরের কভার ইমেজ */}
-        <div className="relative bg-emerald-700 h-36 overflow-visible">
-          <div
-            className="absolute inset-0 bg-cover bg-center opacity-25 mix-blend-overlay"
-            style={{
-              backgroundImage: `url('https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&q=80&w=1000')`,
-            }}
-          ></div>
-        </div>
-
-        <div className="px-6 sm:px-10 pb-8">
-          {/* প্রোফাইল ছবি কভারের ওপর আসার জন্য relative এবং z-10 যুক্ত করা হয়েছে */}
-          <div className="relative -mt-16 flex flex-col items-center text-center z-10">
-            {user.avatar ? (
-              <img
-                src={user.avatar}
-                alt={user.name || "Profile"}
-                className="w-32 h-32 rounded-full object-cover border-4 border-white shadow-xl bg-white"
-              />
-            ) : (
-              <div className="w-32 h-32 rounded-full bg-emerald-600 text-white flex items-center justify-center text-5xl font-bold border-4 border-white shadow-xl">
-                {user.name?.charAt(0).toUpperCase() || "U"}
-              </div>
-            )}
-
-            <h1 className="text-2xl font-bold text-gray-800 mt-3">
-              {user.name}
-            </h1>
-            <p className="text-sm text-gray-500">{user.email}</p>
-
-            <span
-              className={`mt-2 text-xs font-semibold px-3 py-1 rounded-full border ${
-                user.isEmailVerified
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-amber-50 text-amber-700 border-amber-200"
-              }`}
+  if (!user) {
+    return (
+      <div className="flex min-h-[calc(100vh-4.25rem)] items-center justify-center bg-emerald-50/40 px-4 py-8">
+        <div className="w-full max-w-md rounded-2xl border border-emerald-100 bg-white p-6 text-center shadow-sm">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-xl">
+            🔒
+          </div>
+          <h1 className="text-lg font-bold text-slate-900">
+            প্রোফাইল দেখতে লগইন করুন
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            আপনার অ্যাকাউন্টের তথ্য ও পোস্টগুলো দেখতে আগে সাইন ইন করুন।
+          </p>
+          <div className="mt-5 flex items-center justify-center gap-2.5">
+            <Link
+              href="/auth/login"
+              className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
             >
-              {user.isEmailVerified
-                ? "✔ ইমেইল ভেরিফাইড"
-                : "○ ইমেইল ভেরিফাই হয়নি"}
-            </span>
-          </div>
-
-          {/* প্রয়োজনীয় অ্যাকাউন্ট ইনফো */}
-          <div className="mt-8 border border-emerald-100 bg-emerald-50/40 rounded-xl p-5">
-            <h2 className="text-sm font-bold text-emerald-700 mb-2">
-              অ্যাকাউন্টের তথ্য
-            </h2>
-            <InfoRow label="পূর্ণ নাম" value={user.name} />
-            <InfoRow label="ইমেইল এড্রেস" value={user.email} />
-            <InfoRow
-              label="ইমেইল স্ট্যাটাস"
-              value={user.isEmailVerified ? "ভেরিফাইড" : "ভেরিফাই হয়নি"}
-              badge={user.isEmailVerified ? "success" : "error"}
-            />
-            <InfoRow
-              label="যোগদানের তারিখ"
-              value={formatDate(user.createdAt)}
-            />
-          </div>
-
-          <div className="mt-8 flex justify-center">
+              লগইন করুন
+            </Link>
             <Link
               href="/"
-              className="bg-emerald-600 text-white px-6 py-2.5 rounded-lg hover:bg-emerald-700 transition font-medium text-sm shadow-md shadow-emerald-600/20"
+              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              হোমে ফিরে যান
+              হোম
             </Link>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  const userId = user._id || user.id || "";
+  const handleCopyId = async () => {
+    if (!userId) return;
+    try {
+      await navigator.clipboard.writeText(String(userId));
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 1500);
+    } catch {
+      // clipboard permission fallback ignored
+    }
+  };
+
+  return (
+    <div className="min-h-[calc(100vh-4.25rem)] bg-gradient-to-b from-emerald-50/70 via-slate-50/40 to-white px-3 py-5 text-slate-900 sm:px-5">
+      <div className="mx-auto max-w-4xl space-y-4">
+        {/* প্রোফাইল কার্ড */}
+        {/* প্রোফাইল কার্ড */}
+        <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-2xs">
+          {/* Cover Banner */}
+          <div className="h-24 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500" />
+
+          <div className="px-5 pb-5 sm:px-6">
+            {/* Avatar & Action Buttons Row */}
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="-mt-10 shrink-0">
+                {user.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt={user.name || "Profile"}
+                    className="h-20 w-20 rounded-2xl border-4 border-white object-cover shadow-sm"
+                  />
+                ) : (
+                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-4 border-white bg-emerald-600 text-2xl font-bold text-white shadow-sm">
+                    {user.name?.charAt(0).toUpperCase() || "U"}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowDetails((prev) => !prev)}
+                  className="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                >
+                  {showDetails ? "তথ্য লুকান" : "বিস্তারিত তথ্য"}
+                </button>
+                <Link
+                  href="/messages"
+                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  মেসেজ
+                </Link>
+                <Link
+                  href="/"
+                  className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                >
+                  হোম
+                </Link>
+              </div>
+            </div>
+
+            {/* Name, Badge & Email (সবসময় সাদা অংশে পরিষ্কার দেখাবে) */}
+            <div className="mt-3.5 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-bold leading-snug tracking-tight text-slate-900 sm:text-2xl">
+                  {user.name || "সদস্য"}
+                </h1>
+                {user.role && (
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                    {user.role}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm leading-normal text-slate-500">
+                {user.email}
+              </p>
+            </div>
+
+            {/* Quick Meta */}
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-3.5 text-xs leading-relaxed text-slate-600">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    user.isEmailVerified ? "bg-emerald-500" : "bg-amber-400"
+                  }`}
+                />
+                {user.isEmailVerified
+                  ? "ইমেইল ভেরিফাইড"
+                  : "ইমেইল ভেরিফাই হয়নি"}
+              </span>
+              <span>যোগদান: {formatDate(user.createdAt)}</span>
+            </div>
+
+            {/* Collapsible Details */}
+            {showDetails && (
+              <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/60 px-4">
+                <InfoRow label="পুরো নাম" value={user.name || "তথ্য নেই"} />
+                <InfoRow label="ইমেইল" value={user.email || "তথ্য নেই"} />
+                <InfoRow
+                  label="ভেরিফিকেশন স্ট্যাটাস"
+                  value={user.isEmailVerified ? "ভেরিফাইড" : "অপেক্ষমাণ"}
+                  badge={user.isEmailVerified ? "success" : "warning"}
+                />
+                <InfoRow
+                  label="যোগদানের তারিখ"
+                  value={formatDate(user.createdAt)}
+                />
+                {userId && (
+                  <InfoRow
+                    label="User ID"
+                    value={userId}
+                    onCopy={handleCopyId}
+                    copied={copiedId}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* আমার পোস্ট */}
+        <section className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-2xs sm:p-6">
+          <MyPosts />
+        </section>
       </div>
     </div>
   );

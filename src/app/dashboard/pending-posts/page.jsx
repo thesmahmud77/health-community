@@ -135,7 +135,7 @@ export default function PendingPostsPage() {
 
     setBusyId(targetId);
     try {
-      await adminUrl.delete(`/api/admin/delete-post/${targetId}`);
+      await baseurl.delete(`/api/post/${targetId}`);
 
       setPosts((prev) =>
         prev.filter((item) => (item._id || item.PostId) !== targetId),
