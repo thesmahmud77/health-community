@@ -1,9 +1,11 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
 import baseurl from "@/lib/axios";
+
+const RESEND_SECONDS = 60;
 
 function VerifyOtpForm() {
   const router = useRouter();
@@ -15,10 +17,51 @@ function VerifyOtpForm() {
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(RESEND_SECONDS);
+
+  // প্রতি সেকেন্ডে কাউন্টডাউন কমবে
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+
+  const handleResend = async () => {
+    if (resending || cooldown > 0) return;
+    setError("");
+    setSuccess("");
+
+    if (!email) {
+      setError("ইমেইল পাওয়া যায়নি। আবার রেজিস্ট্রেশন করুন।");
+      return;
+    }
+
+    setResending(true);
+    try {
+      const res = await baseurl.post("/auth/resend-otp", { email });
+
+      if (res.data?.success === false) {
+        throw new Error(res.data?.message || "OTP পাঠানো যায়নি");
+      }
+
+      setOtp("");
+      setSuccess("নতুন OTP আপনার ইমেইলে পাঠানো হয়েছে");
+      setCooldown(RESEND_SECONDS);
+    } catch (err) {
+      setError(
+        err.response?.data?.message || err.message || "OTP পাঠানো যায়নি",
+      );
+    } finally {
+      setResending(false);
+    }
+  };
 
   const handleVerify = async (e) => {
     e.preventDefault();
     setError("");
+    setSuccess("");
 
     if (!email) {
       setError("ইমেইল পাওয়া যায়নি। আবার রেজিস্ট্রেশন করুন।");
@@ -79,6 +122,12 @@ function VerifyOtpForm() {
             </p>
           )}
 
+          {success && (
+            <p className="text-xs text-emerald-700 bg-emerald-50 p-2 rounded-lg text-center">
+              {success}
+            </p>
+          )}
+
           <button
             type="submit"
             disabled={loading}
@@ -87,6 +136,22 @@ function VerifyOtpForm() {
             {loading ? "যাচাই করা হচ্ছে..." : "ভেরিফাই করুন"}
           </button>
         </form>
+
+        <p className="mt-4 text-center text-sm text-gray-500">
+          কোড পাননি?{" "}
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resending || loading || cooldown > 0}
+            className="font-semibold text-emerald-600 hover:underline cursor-pointer disabled:text-gray-400 disabled:no-underline disabled:cursor-not-allowed"
+          >
+            {resending
+              ? "পাঠানো হচ্ছে..."
+              : cooldown > 0
+                ? `আবার পাঠান (${cooldown}s)`
+                : "আবার পাঠান"}
+          </button>
+        </p>
       </div>
     </div>
   );

@@ -3,7 +3,9 @@ import { useState } from "react";
 import PostCard from "./post-card";
 
 const CategoryFilterFeed = ({ posts = [], initialCategory = "সব" }) => {
-  const [selected, setSelected] = useState(initialCategory);
+  const [selected, setSelected] = useState(
+    initialCategory === "all" ? "সব" : initialCategory,
+  );
 
   const categories = [
     "সব",

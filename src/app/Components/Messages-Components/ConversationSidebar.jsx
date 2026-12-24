@@ -1,7 +1,35 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import baseurl from "@/lib/axios";
+
+function Avatar({ user, active = false, onDark = false }) {
+  const ring = onDark
+    ? "border-white/80 ring-2 ring-white/25"
+    : active
+      ? "border-emerald-500 ring-2 ring-emerald-500/25"
+      : "border-slate-200";
+
+  return user.avatar ? (
+    <img
+      src={user.avatar}
+      alt={user.name || "User"}
+      className={`h-11 w-11 shrink-0 rounded-full border object-cover transition ${ring}`}
+    />
+  ) : (
+    <span
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-sm font-bold transition ${
+        onDark
+          ? "border-white/30 bg-white text-emerald-700"
+          : active
+            ? "border-emerald-600 bg-emerald-600 text-white"
+            : "border-emerald-200/70 bg-emerald-50 text-emerald-700"
+      }`}
+    >
+      {(user.name || "U").charAt(0).toUpperCase()}
+    </span>
+  );
+}
 
 export default function ConversationSidebar({
   conversations = [],
@@ -10,86 +38,43 @@ export default function ConversationSidebar({
   loading = false,
   onSelectUser,
   onRefresh,
-  showAllUsers = true,
 }) {
   const [search, setSearch] = useState("");
   const [users, setUsers] = useState([]);
-  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [loadingUsers, setLoadingUsers] = useState(true);
 
   const fetchAllUsers = useCallback(async () => {
-    if (!showAllUsers) return;
-    setLoadingUsers(true);
     try {
-      // Backend-এ সাধারণ ইউজারদের লিস্ট থাকলে /messages/users বা /users ব্যবহার করো
-      const res = await baseurl.get("/api/message/users");
-      const list = Array.isArray(res.data?.users)
-        ? res.data.users
-        : Array.isArray(res.data)
-          ? res.data
-          : [];
-      setUsers(list);
+      const res = await baseurl.get("/api/message/message-user");
+      setUsers(res.data?.users || []);
     } catch (error) {
       console.error("Fetch users error:", error);
     } finally {
       setLoadingUsers(false);
     }
-  }, [showAllUsers]);
+  }, []);
 
   useEffect(() => {
     fetchAllUsers();
   }, [fetchAllUsers]);
 
-  const items = useMemo(() => {
-    const q = search.trim().toLowerCase();
+  const q = search.trim().toLowerCase();
+  const matches = (u) => (u.name || "").toLowerCase().includes(q);
+  const isMe = (u) => String(u._id) === String(currentUserId);
 
-    // ১. আগে থেকে থাকা conversations থেকে otherUser বের করা
-    const convItems = (Array.isArray(conversations) ? conversations : [])
-      .map((conv) => {
-        const otherUser = (conv.participants || []).find(
-          (p) => String(p?._id || p?.id) !== String(currentUserId),
-        );
-        if (!otherUser) return null;
-        return {
-          key: conv._id || String(otherUser._id || otherUser.id),
-          user: otherUser,
-          subtitle: otherUser.email || "Conversation",
-        };
-      })
-      .filter(Boolean);
+  const allUsers = users.filter((u) => !isMe(u) && matches(u));
 
-    // ২. বাকি ইউজারদের যুক্ত করা (যাতে নতুন কারও সাথেও চ্যাট শুরু করা যায়)
-    const seenIds = new Set(
-      convItems.map((item) => String(item.user._id || item.user.id)),
-    );
-
-    const extraUsers = (Array.isArray(users) ? users : [])
-      .filter((u) => {
-        const uid = String(u?._id || u?.id || "");
-        if (!uid || uid === String(currentUserId) || seenIds.has(uid)) {
-          return false;
-        }
-        return true;
-      })
-      .map((u) => ({
-        key: String(u._id || u.id),
-        user: u,
-        subtitle: u.email || "Start chat",
-      }));
-
-    const merged = [...convItems, ...extraUsers];
-
-    if (!q) return merged;
-
-    return merged.filter(({ user, subtitle }) => {
-      return (
-        (user.name || "").toLowerCase().includes(q) ||
-        (user.email || "").toLowerCase().includes(q) ||
-        subtitle.toLowerCase().includes(q)
-      );
-    });
-  }, [conversations, users, currentUserId, search]);
-
-  const isLoading = loading || loadingUsers;
+  const chatItems = conversations
+    .map((c) => {
+      const other = c.participants?.find((p) => p?._id && !isMe(p));
+      if (!other || !matches(other)) return null;
+      return {
+        conversationId: c._id,
+        user: other,
+        lastMessage: c.lastMessage?.text || c.lastMessage || "",
+      };
+    })
+    .filter(Boolean);
 
   const handleRefresh = () => {
     onRefresh?.();
@@ -97,74 +82,145 @@ export default function ConversationSidebar({
   };
 
   return (
-    <aside className="w-full md:w-80 lg:w-96 shrink-0 border-r border-gray-200 bg-white flex flex-col h-full">
-      {/* Header */}
-      <div className="p-4 border-b border-gray-100 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-gray-900">Messages</h2>
+    <aside className="flex h-full w-full flex-col border-r border-emerald-900/10 bg-white">
+      {/* Emerald Brand Header (Login Left Panel Style) */}
+      <div className="space-y-3.5 bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700 p-4 text-white">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="rounded-lg bg-white px-2.5 py-0.5 text-xs font-extrabold text-emerald-700 shadow-2xs">
+              MediCare
+            </span>
+            <div>
+              <h2 className="text-sm font-bold leading-tight">Messages</h2>
+              <p className="text-[11px] text-emerald-100/90">
+                {chatItems.length}টি সক্রিয় চ্যাট
+              </p>
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={handleRefresh}
-            disabled={isLoading}
-            className="text-xs px-2.5 py-1 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+            className="cursor-pointer rounded-xl border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25 active:scale-[0.98]"
           >
-            {isLoading ? "..." : "Refresh"}
+            Refresh
           </button>
         </div>
 
         <input
-          type="text"
+          type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="নাম বা ইমেইল দিয়ে খুঁজুন..."
-          className="w-full h-9 px-3 text-sm rounded-lg border border-gray-300 focus:outline-none focus:border-emerald-500"
+          placeholder="নাম দিয়ে খুঁজুন..."
+          className="h-10 w-full rounded-xl border border-white/20 bg-white/95 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs focus:border-white focus:bg-white focus:outline-none"
         />
+
+        {/* Quick Contacts Strip */}
+        <div className="space-y-1.5 pt-0.5">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-100/85">
+            সব সদস্য
+          </span>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {loadingUsers ? (
+              <div className="flex gap-2.5">
+                {[1, 2, 3, 4].map((i) => (
+                  <div
+                    key={i}
+                    className="flex w-14 shrink-0 animate-pulse flex-col items-center gap-1.5"
+                  >
+                    <div className="h-11 w-11 rounded-full bg-white/25" />
+                    <div className="h-2.5 w-11 rounded bg-white/20" />
+                  </div>
+                ))}
+              </div>
+            ) : allUsers.length === 0 ? (
+              <p className="py-2 text-xs text-emerald-100/80">
+                কেউ পাওয়া যায়নি
+              </p>
+            ) : (
+              allUsers.map((u) => {
+                const isSelected = String(selectedUserId) === String(u._id);
+                return (
+                  <button
+                    key={u._id}
+                    type="button"
+                    onClick={() => onSelectUser?.(u)}
+                    title={u.name}
+                    className={`flex w-16 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-xl p-1.5 transition ${
+                      isSelected
+                        ? "bg-white/20 ring-1 ring-white/50"
+                        : "hover:bg-white/10"
+                    }`}
+                  >
+                    <Avatar user={u} active={isSelected} onDark={isSelected} />
+                    <span className="w-full truncate text-center text-[11px] font-medium text-white">
+                      {u.name}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* List */}
-      <div className="flex-1 overflow-y-auto divide-y divide-gray-100">
-        {isLoading ? (
-          <div className="p-6 text-center text-sm text-gray-500">
-            চ্যাট লিস্ট লোড হচ্ছে...
+      {/* Conversations List */}
+      <div className="flex-1 divide-y divide-slate-100 overflow-y-auto bg-white">
+        {loading ? (
+          <div className="space-y-3 p-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="flex animate-pulse items-center gap-3">
+                <div className="h-11 w-11 rounded-full bg-slate-200" />
+                <div className="flex-1 space-y-1.5">
+                  <div className="h-3.5 w-2/3 rounded bg-slate-200" />
+                  <div className="h-2.5 w-1/2 rounded bg-slate-100" />
+                </div>
+              </div>
+            ))}
           </div>
-        ) : items.length === 0 ? (
-          <div className="p-6 text-center text-sm text-gray-500">
-            কোনো ইউজার বা কনভার্সেশন পাওয়া যায়নি।
+        ) : chatItems.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
+            <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-lg text-emerald-700">
+              💬
+            </div>
+            <p className="text-sm font-semibold text-slate-800">
+              কোনো চ্যাট নেই
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              উপরের তালিকা থেকে একজনকে বেছে কথা শুরু করুন।
+            </p>
           </div>
         ) : (
-          items.map(({ key, user, subtitle }) => {
-            const otherId = String(user._id || user.id);
-            const isActive = String(selectedUserId) === otherId;
-            const initial = (user.name || user.email || "U")
-              .charAt(0)
-              .toUpperCase();
-
+          chatItems.map(({ conversationId, user: u, lastMessage }) => {
+            const isSelected = String(selectedUserId) === String(u._id);
             return (
               <button
-                key={key}
+                key={conversationId || u._id}
                 type="button"
-                onClick={() => onSelectUser?.(user)}
-                className={`w-full px-4 py-3 flex items-center gap-3 text-left transition cursor-pointer ${
-                  isActive ? "bg-emerald-50" : "hover:bg-gray-50"
+                onClick={() => onSelectUser?.(u)}
+                className={`relative flex w-full cursor-pointer items-center gap-3 px-4 py-3.5 text-left transition ${
+                  isSelected ? "bg-emerald-50/90" : "hover:bg-slate-50"
                 }`}
               >
-                {user.avatar || user.image ? (
-                  <img
-                    src={user.avatar || user.image}
-                    alt={user.name || "User"}
-                    className="w-11 h-11 rounded-full object-cover shrink-0 border border-gray-200"
-                  />
-                ) : (
-                  <div className="w-11 h-11 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0">
-                    {initial}
-                  </div>
+                {isSelected && (
+                  <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-emerald-600" />
                 )}
 
+                <Avatar user={u} active={isSelected} />
+
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-sm text-gray-900 truncate">
-                    {user.name || "Unnamed User"}
+                  <p
+                    className={`truncate text-sm font-bold ${
+                      isSelected ? "text-emerald-950" : "text-slate-900"
+                    }`}
+                  >
+                    {u.name}
                   </p>
-                  <p className="text-xs text-gray-500 truncate">{subtitle}</p>
+                  <p className="mt-0.5 truncate text-xs text-slate-500">
+                    {typeof lastMessage === "string" && lastMessage
+                      ? lastMessage
+                      : u.email || "কথোপকথন শুরু করুন"}
+                  </p>
                 </div>
               </button>
             );

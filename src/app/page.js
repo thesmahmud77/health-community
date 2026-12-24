@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 const homepage = async ({ searchParams }) => {
   const resolvedParams = await searchParams;
-  const initialCategory = resolvedParams?.category || "all";
+  const initialCategory = resolvedParams?.category || "সব";
 
   let posts = [];
   try {

@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const baseurl = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+  baseURL: "https://health-community-server.vercel.app",
   withCredentials: true,
 });
 
