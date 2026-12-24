@@ -9,13 +9,16 @@ import Swal from "sweetalert2";
 import logo from "../../assest/logo.png";
 import Image from "next/image";
 
-const navLinks = [
+const primaryLinks = [
   { href: "/", label: "হোম" },
   { href: "/prescriptions", label: "আমার মেডিসিন", private: true },
   { href: "/create-post", label: "অভিজ্ঞতা শেয়ার", private: true },
+  { href: "/messages", label: "মেসেজ" },
+];
+
+const guideLinks = [
   { href: "/todo-in-pregnancy", label: "গর্ভাবস্থা-করনীয়" },
   { href: "/test-guidelines", label: "টেস্ট গাইড" },
-  { href: "/messages", label: "মেসেজ" },
 ];
 
 const formatTimeAgo = (dateStr) => {
@@ -42,7 +45,14 @@ export default function Navbar() {
   const { user, loading: isPending, logout } = useAuth();
 
   const isAdmin = !isPending && user?.role?.toLowerCase() === "admin";
-  const visibleLinks = navLinks.filter((link) => !link.private || user);
+  const visiblePrimaryLinks = primaryLinks.filter(
+    (link) => !link.private || user,
+  );
+
+  // Dropdown states
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const guideRef = useRef(null);
 
   // Notification state
   const [notifOpen, setNotifOpen] = useState(false);
@@ -99,17 +109,19 @@ export default function Navbar() {
     };
   }, [user, isPending, fetchNotifications]);
 
-  // Outside click to close notification dropdown
+  // Outside click for notification & guide dropdowns
   useEffect(() => {
-    if (!notifOpen) return;
     const handleOutside = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setNotifOpen(false);
       }
+      if (guideRef.current && !guideRef.current.contains(e.target)) {
+        setGuideOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
-  }, [notifOpen]);
+  }, []);
 
   const handleMarkAllRead = async () => {
     if (markingRead || unreadCount === 0) return;
@@ -137,17 +149,19 @@ export default function Navbar() {
       ? pathname === "/"
       : pathname === href || pathname.startsWith(href + "/");
 
+  const isGuideActive = guideLinks.some((g) => isActive(g.href));
+
   const linkClass = (href) =>
-    `px-4 py-2 rounded-full text-sm font-medium transition ${
+    `whitespace-nowrap px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
       isActive(href)
-        ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
+        ? "bg-emerald-600 text-white shadow-sm"
         : "text-gray-700 hover:bg-emerald-50 hover:text-emerald-700"
     }`;
 
   const authBtnClass = (href) =>
-    `px-4 py-2 rounded-lg text-sm font-medium border transition ${
+    `whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium border transition ${
       isActive(href)
-        ? "bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/20"
+        ? "bg-emerald-600 text-white border-emerald-600"
         : "text-emerald-600 border-emerald-600 hover:bg-emerald-50"
     }`;
 
@@ -191,29 +205,29 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-emerald-100 shadow-sm">
-      <div className="h-1 bg-gradient-to-r from-emerald-600 via-emerald-400 to-blue-400"></div>
+    <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-emerald-100 shadow-sm">
+      <div className="h-1 bg-gradient-to-r from-emerald-600 via-emerald-400 to-blue-400" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
+        <div className="flex h-16 items-center justify-between gap-4">
           {/* লোগো */}
-          <Link href="/" className="shrink-0 flex items-center gap-2">
+          <Link href="/" className="shrink-0 flex items-center gap-2.5">
             <Image
               src={logo}
               alt="MediCare Bangladesh"
-              width={40}
-              height={40}
-              className="h-10 w-10 object-contain"
+              width={36}
+              height={36}
+              className="h-9 w-9 object-contain"
               priority
             />
-            <span className="text-lg font-bold tracking-wide text-emerald-700">
-              MediCare Bangladesh
+            <span className="whitespace-nowrap text-base lg:text-lg font-bold tracking-tight text-emerald-700">
+              MediCare BD
             </span>
           </Link>
 
-          {/* নেভ লিংক + শুধুমাত্র অ্যাডমিনের জন্য ড্যাশবোর্ড লিংক */}
-          <div className="hidden md:flex items-center space-x-2 bg-gray-50 border border-gray-200 rounded-full p-1">
-            {visibleLinks.map((link) => (
+          {/* ডেস্কটপ নেভ লিংক + গাইড ড্রপডাউন */}
+          <div className="hidden lg:flex items-center gap-1 rounded-full border border-slate-200/90 bg-slate-50/80 px-1.5 py-1">
+            {visiblePrimaryLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -223,6 +237,53 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
+
+            {/* গাইড ড্রপডাউন */}
+            <div className="relative" ref={guideRef}>
+              <button
+                type="button"
+                onClick={() => setGuideOpen((prev) => !prev)}
+                className={`whitespace-nowrap flex items-center gap-1 px-3.5 py-1.5 rounded-full text-sm font-medium transition cursor-pointer ${
+                  isGuideActive || guideOpen
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "text-gray-700 hover:bg-emerald-50 hover:text-emerald-700"
+                }`}
+              >
+                <span>গাইড</span>
+                <svg
+                  className={`h-4 w-4 transition-transform ${
+                    guideOpen ? "rotate-180" : ""
+                  }`}
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </button>
+
+              {guideOpen && (
+                <div className="absolute left-0 mt-2 w-52 rounded-xl border border-emerald-100 bg-white py-1.5 shadow-lg z-50">
+                  {guideLinks.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setGuideOpen(false)}
+                      className={`block px-4 py-2 text-sm transition ${
+                        isActive(item.href)
+                          ? "bg-emerald-50 font-semibold text-emerald-700"
+                          : "text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-700"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {isAdmin && (
               <Link
@@ -235,10 +296,10 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* ডানপাশ: নোটিফিকেশন + লগইন/রেজিস্টার অথবা প্রোফাইল + লগআউট */}
-          <div className="flex items-center space-x-2.5 sm:space-x-3">
+          {/* ডানপাশ: নোটিফিকেশন + প্রোফাইল/লগআউট + মোবাইল মেনু বাটন */}
+          <div className="shrink-0 flex items-center gap-2.5">
             {isPending ? (
-              <div className="w-24 h-9 rounded-lg bg-gray-100 animate-pulse"></div>
+              <div className="w-24 h-9 rounded-lg bg-gray-100 animate-pulse" />
             ) : user ? (
               <>
                 {/* Notification Bell & Dropdown */}
@@ -251,7 +312,7 @@ export default function Navbar() {
                       if (next) fetchNotifications(false);
                     }}
                     aria-label="নোটিফিকেশন"
-                    className="relative flex h-10 w-10 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
+                    className="relative flex h-9 w-9 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -261,7 +322,7 @@ export default function Navbar() {
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="h-5 w-5"
+                      className="h-4.5 w-4.5"
                     >
                       <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                       <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
@@ -351,19 +412,15 @@ export default function Navbar() {
                   )}
                 </div>
 
-                <Link
-                  href="/profile"
-                  title={user.name}
-                  className="flex-shrink-0"
-                >
+                <Link href="/profile" title={user.name} className="shrink-0">
                   {user.avatar ? (
                     <img
                       src={user.avatar}
                       alt={user.name || "Profile"}
-                      className="w-10 h-10 rounded-full object-cover border-2 border-emerald-600 hover:ring-4 hover:ring-emerald-100 transition"
+                      className="w-9 h-9 rounded-full object-cover border-2 border-emerald-600 hover:ring-4 hover:ring-emerald-100 transition"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold border-2 border-emerald-600 hover:ring-4 hover:ring-emerald-100 transition">
+                    <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold border-2 border-emerald-600 hover:ring-4 hover:ring-emerald-100 transition">
                       {user.name?.charAt(0).toUpperCase() || "U"}
                     </div>
                   )}
@@ -372,7 +429,7 @@ export default function Navbar() {
                 <button
                   onClick={handleLogout}
                   type="button"
-                  className="px-4 py-2 rounded-lg text-sm font-medium border border-red-500 text-red-500 hover:bg-red-500 hover:text-white transition cursor-pointer"
+                  className="hidden sm:inline-flex whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium border border-red-500 text-red-500 hover:bg-red-500 hover:text-white transition cursor-pointer"
                 >
                   লগআউট
                 </button>
@@ -395,8 +452,85 @@ export default function Navbar() {
                 </Link>
               </>
             )}
+
+            {/* মোবাইল/ট্যাবলেট মেনু টগল */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="মেনু খুলুন"
+              className="lg:hidden flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              {mobileMenuOpen ? "✕" : "☰"}
+            </button>
           </div>
         </div>
+
+        {/* মোবাইল/ট্যাবলেট ড্রপডাউন মেনু */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden border-t border-slate-100 py-3 space-y-1">
+            {visiblePrimaryLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`block px-3.5 py-2 rounded-lg text-sm font-medium ${
+                  isActive(link.href)
+                    ? "bg-emerald-600 text-white"
+                    : "text-slate-700 hover:bg-emerald-50"
+                }`}
+              >
+                {link.label}
+              </Link>
+            ))}
+
+            <div className="pt-1 border-t border-slate-100">
+              <p className="px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                গাইড
+              </p>
+              {guideLinks.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`block px-3.5 py-2 rounded-lg text-sm font-medium ${
+                    isActive(item.href)
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-700 hover:bg-emerald-50"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+
+            {isAdmin && (
+              <Link
+                href="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`block px-3.5 py-2 rounded-lg text-sm font-medium ${
+                  isActive("/dashboard")
+                    ? "bg-emerald-600 text-white"
+                    : "text-slate-700 hover:bg-emerald-50"
+                }`}
+              >
+                ড্যাশবোর্ড
+              </Link>
+            )}
+
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleLogout();
+                }}
+                className="mt-2 w-full text-left px-3.5 py-2 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+              >
+                লগআউট
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </nav>
   );
