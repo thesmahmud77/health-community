@@ -44,61 +44,61 @@ A full-stack healthcare community and personal prescription-tracking web applica
 ## Project Structure (Representative)
 
 health-community/
-├── client/                                  # Next.js (App Router) Frontend
+├── client/
 │   ├── app/
-│   │   ├── layout.jsx                       # Root layout, fonts, theme & AuthProvider
-│   │   ├── page.jsx                         # Home / community feed
+│   │   ├── layout.jsx
+│   │   ├── page.jsx
 │   │   ├── prescriptions/
-│   │   │   └── page.jsx                     # User medicine schedules & reminders view
+│   │   │   └── page.jsx
 │   │   ├── create-post/
-│   │   │   └── page.jsx                     # Share health experience form
+│   │   │   └── page.jsx
 │   │   ├── messages/
-│   │   │   └── page.jsx                     # Real-time / inbox messaging UI
+│   │   │   └── page.jsx
 │   │   ├── todo-in-pregnancy/
-│   │   │   └── page.jsx                     # Pregnancy care guidelines
+│   │   │   └── page.jsx
 │   │   ├── test-guidelines/
-│   │   │   └── page.jsx                     # Medical test guidelines
+│   │   │   └── page.jsx
 │   │   ├── dashboard/
-│   │   │   └── page.jsx                     # Admin moderation & analytics panel
+│   │   │   └── page.jsx
 │   │   ├── profile/
-│   │   │   └── page.jsx                     # User profile & account settings
+│   │   │   └── page.jsx
 │   │   └── auth/
-│   │       ├── login/page.jsx               # User/Admin login
-│   │       └── register/page.jsx            # Account registration
+│   │       ├── login/page.jsx
+│   │       └── register/page.jsx
 │   ├── components/
-│   │   ├── Navbar.jsx                       # Navigation, Guides dropdown, Bell & polling
-│   │   └── AddMedicineModal.jsx             # Dose calculator, 12h AM/PM preview & toggle
+│   │   ├── Navbar.jsx
+│   │   └── AddMedicineModal.jsx
 │   ├── context/
-│   │   └── AuthContext.jsx                  # HttpOnly cookie session & role state
+│   │   └── AuthContext.jsx
 │   ├── lib/
-│   │   └── axios.js                         # Base API client with credentials
+│   │   └── axios.js
 │   └── assest/
-│       └── logo.png                         # Brand logo
+│       └── logo.png
 │
-└── server/                                  # Express.js + MongoDB Backend
-    ├── index.js                             # App entry, CORS, cookie parser & route mounts
+└── server/
+    ├── index.js
     ├── config/
-    │   └── db.js                            # Mongoose connection setup
+    │   └── db.js
     ├── middleware/
-    │   ├── auth.middleware.js               # JWT/cookie auth & admin role guard
-    │   └── cronAuth.middleware.js           # x-cron-secret verification
+    │   ├── auth.middleware.js
+    │   └── cronAuth.middleware.js
     ├── models/
-    │   ├── user/user.model.js               # User & role schema
-    │   ├── post/post.model.js               # Community posts & approval status
-    │   ├── message/message.model.js           # Direct / inbox messages
-    │   ├── medicine/medicine.modal.js       # Prescriptions, times & reminderEnabled
+    │   ├── user/user.model.js
+    │   ├── post/post.model.js
+    │   ├── message/message.model.js
+    │   ├── medicine/medicine.modal.js
     │   └── notifications/
-    │       └── notification.model.js          # Unified NotificationDatabase + dedupeKey
+    │       └── notification.model.js
     ├── controller/
-    │   ├── post.controller.js               # createPost, postStatusUpdate, deletePost
-    │   ├── message.controller.js            # sendMessage & inbox queries
-    │   ├── notification.controller.js       # getNotifications, markAllRead, helper
+    │   ├── post.controller.js
+    │   ├── message.controller.js
+    │   ├── notification.controller.js
     │   └── cron/
-    │       └── medicineReminder.controller.js # Asia/Dhaka 15-min pre-dose cron logic
+    │       └── medicineReminder.controller.js 
     └── routes/
         ├── authRoute.js
         ├── postRoute.js
         ├── messageRoute.js
         ├── prescriptionRoute.js
         ├── notificationRoute.js
-        └── cronRoute.js                     # POST /api/cron/medicine-reminders
+        └── cronRoute.js
