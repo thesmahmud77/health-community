@@ -16,15 +16,15 @@ const CategoryFilterFeed = ({ posts = [], initialCategory = "সব" }) => {
     selected === "সব" ? posts : posts.filter((p) => p?.category === selected);
 
   return (
-    <div>
-      {/* এক লাইনে হরাইজন্টাল স্ক্রলার ক্যাটাগরি বার */}
-      <div className="mb-6 overflow-x-auto whitespace-nowrap pb-2">
+    <div className="w-full min-w-0">
+      {/* w-0 min-w-full: লম্বা ক্যাটাগরি সারি যেন পেজকে চওড়া না করে */}
+      <div className="mb-4 flex w-0 min-w-full gap-2 overflow-x-auto pb-2 sm:mb-6">
         {categories.map((cat) => (
           <button
             key={cat}
             type="button"
             onClick={() => setSelected(cat)}
-            className={`mr-2 inline-block shrink-0 cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition last:mr-0 ${
+            className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-4 sm:text-sm ${
               selected === cat
                 ? "bg-emerald-600 text-white shadow-sm"
                 : "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
@@ -36,7 +36,7 @@ const CategoryFilterFeed = ({ posts = [], initialCategory = "সব" }) => {
       </div>
 
       {/* ফিল্টার করা পোস্ট */}
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4">
         {filteredPosts.map((post, index) => (
           <PostCard post={post} key={post?._id || index} />
         ))}

@@ -327,6 +327,12 @@ export default function LoginPage() {
               {loading ? "OTP পাঠানো হচ্ছে..." : "পরবর্তী ধাপ (OTP ভেরিফিকেশন)"}
             </button>
           </form>
+          <Link
+            href={"/auth/forget-password"}
+            className="text-gray-600 text-sm underline hover:font-bold"
+          >
+            Forget Password
+          </Link>
 
           <div className="relative flex py-1 items-center">
             <div className="flex-grow border-t border-gray-200"></div>

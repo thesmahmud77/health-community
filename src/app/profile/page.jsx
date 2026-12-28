@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import MyPosts from "../Components/MyPosts";
+import ChangeAvatarButton from "../Components/Profile-Picture-Update/ChangeAvatarButton";
 
 // তারিখ বাংলায় দেখানোর ফাংশন
 const formatDate = (date) =>
@@ -166,6 +167,9 @@ export default function ProfilePage() {
                 >
                   হোম
                 </Link>
+                <div>
+                  <ChangeAvatarButton userId={user._id} />
+                </div>
               </div>
             </div>
 

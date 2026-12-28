@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import baseurl from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 
+const actionClass =
+  "min-h-10 min-w-0 rounded-xl px-1 py-1.5 text-xs font-semibold leading-tight transition cursor-pointer sm:px-3 sm:text-sm";
+
 export default function PostCard({ post, onPostUpdated }) {
   const { user } = useAuth();
   const router = useRouter();
@@ -117,55 +120,60 @@ export default function PostCard({ post, onPostUpdated }) {
   };
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
+    <article className="w-full min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs sm:space-y-4 sm:rounded-2xl sm:p-5">
       {/* Header */}
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-base font-bold text-slate-900">{post.title}</h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {post.authorName} •{" "}
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700 font-medium">
+      <div className="flex flex-wrap items-start justify-between gap-2 sm:flex-nowrap sm:gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words text-sm font-bold text-slate-900 sm:text-base">
+            {post.title}
+          </h3>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+            <span className="break-all">{post.authorName}</span>
+            <span>•</span>
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
               {post.category}
             </span>
-          </p>
+          </div>
         </div>
-        <span className="text-[11px] rounded-md bg-slate-100 px-2 py-1 text-slate-600">
+        <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-600">
           {post.postType}
         </span>
       </div>
 
       {/* Body */}
-      <p className="text-sm text-slate-700 whitespace-pre-wrap">{post.body}</p>
+      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">
+        {post.body}
+      </p>
 
       {post.image && (
         <img
           src={post.image}
           alt={post.title}
-          className="w-full max-h-80 object-cover rounded-xl border border-slate-100"
+          className="max-h-60 w-full rounded-lg border border-slate-100 object-cover sm:max-h-80 sm:rounded-xl"
         />
       )}
 
       {/* Counts */}
-      <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2.5">
+      <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
         <span>সহমত: {likeCount}</span>
         <span>কমেন্ট: {comments.length}</span>
       </div>
 
       {errorMsg && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+        <p className="break-words rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
           {errorMsg}
         </p>
       )}
 
       {/* Actions */}
       <div
-        className={`grid ${canMessage ? "grid-cols-3" : "grid-cols-2"} gap-2 border-t border-slate-100 pt-2`}
+        className={`grid ${canMessage ? "grid-cols-3" : "grid-cols-2"} gap-1.5 border-t border-slate-100 pt-2 sm:gap-2`}
       >
         <button
           type="button"
           onClick={handleToggleLike}
           disabled={reacting}
-          className={`h-9 rounded-xl text-sm font-semibold transition cursor-pointer ${
+          className={`${actionClass} ${
             isLiked
               ? "bg-emerald-600 text-white"
               : "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
@@ -177,7 +185,7 @@ export default function PostCard({ post, onPostUpdated }) {
         <button
           type="button"
           onClick={() => setShowComments((prev) => !prev)}
-          className="h-9 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+          className={`${actionClass} bg-slate-100 text-slate-700 hover:bg-slate-200`}
         >
           💬 কমেন্ট ({comments.length})
         </button>
@@ -186,7 +194,7 @@ export default function PostCard({ post, onPostUpdated }) {
           <button
             type="button"
             onClick={handleMessage}
-            className="h-9 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition cursor-pointer"
+            className={`${actionClass} bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}
           >
             ✉️ মেসেজ
           </button>
@@ -201,20 +209,21 @@ export default function PostCard({ post, onPostUpdated }) {
               type="text"
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              placeholder="আপনার মতামত বা কমেন্ট লিখুন..."
+              placeholder="কমেন্ট লিখুন..."
               disabled={submittingComment}
-              className="flex-1 h-9 px-3 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500"
+              // মোবাইলে 16px রাখলে iOS নিজে থেকে zoom করে না
+              className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-base focus:border-emerald-500 focus:outline-none sm:text-sm"
             />
             <button
               type="submit"
               disabled={submittingComment || !commentText.trim()}
-              className="px-4 h-9 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-slate-300 cursor-pointer"
+              className="h-10 shrink-0 cursor-pointer rounded-xl bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:bg-slate-300 sm:px-4"
             >
               {submittingComment ? "..." : "পাঠান"}
             </button>
           </form>
 
-          <div className="space-y-2 max-h-56 overflow-y-auto">
+          <div className="max-h-56 space-y-2 overflow-y-auto sm:max-h-72">
             {comments.length === 0 ? (
               <p className="text-xs text-slate-400">এখনো কোনো কমেন্ট নেই।</p>
             ) : (
@@ -223,11 +232,11 @@ export default function PostCard({ post, onPostUpdated }) {
                   key={item._id || idx}
                   className="rounded-xl bg-slate-50 px-3 py-2 text-xs"
                 >
-                  <p className="font-semibold text-slate-700">
+                  <p className="break-words font-semibold text-slate-700">
                     {item.authorName ||
                       `User #${String(item.userId || "").slice(-4)}`}
                   </p>
-                  <p className="text-slate-600 mt-0.5 whitespace-pre-wrap">
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-slate-600">
                     {item.comment}
                   </p>
                 </div>

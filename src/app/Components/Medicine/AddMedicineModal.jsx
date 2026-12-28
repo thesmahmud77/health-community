@@ -4,16 +4,13 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import baseurl from "@/lib/axios";
 
-const INTERVAL_HOURS_MAP = {
-  "6h": 6,
-  "8h": 8,
-  "12h": 12,
-  "24h": 24,
-};
-
 const pad2 = (n) => String(n).padStart(2, "0");
 
-// 24h ("08:00", "23:4") অথবা 12h ("11:04 PM") যেকোনোটাকে minutesOfDay-তে নেয়
+const labelClass = "mb-1 block text-xs font-semibold text-slate-700";
+const inputClass =
+  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none";
+
+// 24h ("08:00", "23:4") অথবা 12h ("11:04 PM") যেকোনোটাকে minutesOfDay-তে নেয়
 const parseTimeToMinutes = (timeStr) => {
   if (!timeStr || typeof timeStr !== "string") return null;
   const trimmed = timeStr.trim();
@@ -42,20 +39,19 @@ const parseTimeToMinutes = (timeStr) => {
 
 export const calculateDoseTimes = (firstTime, eatingHour) => {
   const startMinutes = parseTimeToMinutes(firstTime);
+  // "8", 8 বা "8h" তিনটিই চলবে
+  const stepHours = Number(String(eatingHour ?? "").replace(/h$/i, ""));
+
   if (startMinutes === null) return [];
+  if (!Number.isInteger(stepHours) || stepHours < 1 || stepHours > 24)
+    return [];
 
-  const stepHours = INTERVAL_HOURS_MAP[eatingHour] || 24;
-  const count = Math.max(1, Math.floor(24 / stepHours));
-  const times = [];
+  const count = Math.floor(24 / stepHours);
 
-  for (let i = 0; i < count; i++) {
-    const totalMinutes = (startMinutes + i * stepHours * 60) % 1440;
-    const h = Math.floor(totalMinutes / 60);
-    const m = totalMinutes % 60;
-    times.push(`${pad2(h)}:${pad2(m)}`);
-  }
-
-  return times;
+  return Array.from({ length: count }, (_, i) => {
+    const total = (startMinutes + i * stepHours * 60) % 1440;
+    return `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
+  });
 };
 
 export const formatTo12Hour = (timeValue) => {
@@ -71,10 +67,16 @@ export const formatTo12Hour = (timeValue) => {
 const AddMedicineModal = ({ isOpen, onClose, onAdded, currentUser }) => {
   const [saving, setSaving] = useState(false);
 
-  const { register, handleSubmit, watch, reset } = useForm({
+  const {
+    register,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm({
     defaultValues: {
       firstTime: "08:00",
-      eatingHour: "8h",
+      eatingHour: 8,
       exerciseRecommended: "no",
       specialDietRecommended: "no",
       reminderEnabled: true,
@@ -100,7 +102,6 @@ const AddMedicineModal = ({ isOpen, onClose, onAdded, currentUser }) => {
   const onSubmit = async (data) => {
     try {
       setSaving(true);
-      const times = calculateDoseTimes(data.firstTime, data.eatingHour);
 
       const payload = {
         authorId: userId,
@@ -108,8 +109,8 @@ const AddMedicineModal = ({ isOpen, onClose, onAdded, currentUser }) => {
         authorEmail: userEmail,
         medicineName: data.medicineName,
         firstTime: data.firstTime,
-        eatingHour: data.eatingHour,
-        times, // cron-এর সাথে সরাসরি ম্যাচ করার জন্য (24h HH:MM)
+        eatingHour: `${Number(data.eatingHour)}h`,
+        times: calculateDoseTimes(data.firstTime, data.eatingHour), // 24h HH:MM
         reminderEnabled: Boolean(data.reminderEnabled),
         fromDate: data.fromDate,
         endDate: data.endDate,
@@ -145,7 +146,6 @@ const AddMedicineModal = ({ isOpen, onClose, onAdded, currentUser }) => {
               নতুন ওষুধ যোগ করুন
             </h2>
           </div>
-
           <button
             type="button"
             onClick={onClose}
@@ -165,42 +165,48 @@ const AddMedicineModal = ({ isOpen, onClose, onAdded, currentUser }) => {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Medicine Name
-            </label>
+            <label className={labelClass}>Medicine Name</label>
             <input
               type="text"
               placeholder="যেমন: Napa Extend 665mg"
               {...register("medicineName", { required: true })}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+              className={inputClass}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                First Medicine Time
-              </label>
+              <label className={labelClass}>First Medicine Time</label>
               <input
                 type="time"
                 {...register("firstTime", { required: true })}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Eating Hour
-              </label>
-              <select
-                {...register("eatingHour")}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
-              >
-                <option value="6h">6h</option>
-                <option value="8h">8h</option>
-                <option value="12h">12h</option>
-                <option value="24h">24h</option>
-              </select>
+              <label className={labelClass}>Eating Hour (কত ঘণ্টা পরপর)</label>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={24}
+                step={1}
+                placeholder="যেমন: 8"
+                {...register("eatingHour", {
+                  required: "ঘণ্টা লিখুন",
+                  min: { value: 1, message: "কমপক্ষে ১ ঘণ্টা" },
+                  max: { value: 24, message: "সর্বোচ্চ ২৪ ঘণ্টা" },
+                  validate: (v) =>
+                    Number.isInteger(Number(v)) || "পূর্ণ সংখ্যা লিখুন",
+                })}
+                className={inputClass}
+              />
+              {errors.eatingHour && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.eatingHour.message}
+                </p>
+              )}
             </div>
           </div>
 
@@ -208,7 +214,7 @@ const AddMedicineModal = ({ isOpen, onClose, onAdded, currentUser }) => {
           {calculatedTimes.length > 0 && (
             <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/60 px-3.5 py-2.5">
               <p className="text-[11px] font-semibold text-emerald-900">
-                Calculated Dose Times ({eatingHour} পরপর):
+                Calculated Dose Times ({eatingHour} ঘণ্টা পরপর):
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {calculatedTimes.map((t, idx) => (
@@ -225,94 +231,80 @@ const AddMedicineModal = ({ isOpen, onClose, onAdded, currentUser }) => {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                From Date
-              </label>
+              <label className={labelClass}>From Date</label>
               <input
                 type="date"
                 {...register("fromDate", { required: true })}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+                className={inputClass}
               />
             </div>
-
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                End Date
-              </label>
+              <label className={labelClass}>End Date</label>
               <input
                 type="date"
                 {...register("endDate", { required: true })}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+                className={inputClass}
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Assign Doctor Name
-            </label>
+            <label className={labelClass}>Assign Doctor Name</label>
             <input
               type="text"
               placeholder="ডাক্তারের নাম"
               {...register("doctorName", { required: true })}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+              className={inputClass}
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Treatment Institute Name
-            </label>
+            <label className={labelClass}>Treatment Institute Name</label>
             <input
               type="text"
               placeholder="হাসপাতাল বা ক্লিনিকের নাম"
               {...register("treatmentInstitute", { required: true })}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+              className={inputClass}
             />
           </div>
 
           {/* Exercise */}
           <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3.5">
-            <label className="block text-xs font-bold text-emerald-900">
+            <label className="mb-1.5 block text-xs font-bold text-emerald-900">
               Doctor Recommend Exercise?
             </label>
-            <select
-              {...register("exerciseRecommended")}
-              className="mt-1.5 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
-            >
+            <select {...register("exerciseRecommended")} className={inputClass}>
               <option value="no">No</option>
               <option value="yes">Yes</option>
             </select>
-
             {hasExercise && (
               <input
                 type="text"
                 placeholder="Exercise details"
                 {...register("exerciseDetails", { required: true })}
-                className="mt-2.5 w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+                className={`mt-2.5 ${inputClass}`}
               />
             )}
           </div>
 
           {/* Special Diet */}
           <div className="rounded-xl border border-orange-200/90 bg-orange-50/50 p-3.5">
-            <label className="block text-xs font-bold text-orange-900">
+            <label className="mb-1.5 block text-xs font-bold text-orange-900">
               Doctor Recommend Special Diet?
             </label>
             <select
               {...register("specialDietRecommended")}
-              className="mt-1.5 w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
+              className={inputClass}
             >
               <option value="no">No</option>
               <option value="yes">Yes</option>
             </select>
-
             {hasDiet && (
               <input
                 type="text"
                 placeholder="Special diet details"
                 {...register("specialDietDetails", { required: true })}
-                className="mt-2.5 w-full rounded-xl border border-orange-300 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
+                className={`mt-2.5 ${inputClass}`}
               />
             )}
           </div>
